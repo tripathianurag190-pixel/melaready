@@ -6,9 +6,6 @@ import android.os.SystemClock
 import android.widget.Toast
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.webkit.WebChromeClient
-import android.webkit.PermissionRequest
-import android.webkit.ValueCallback
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -61,314 +58,108 @@ private val LocalHindi = compositionLocalOf { false }
 @Composable private fun t(en: String, hi: String) = if (LocalHindi.current) hi else en
 
 @Composable
-fun MelaApp(
-    model: AppState,
-    geo: GeoFix?,
-    locating: Boolean,
-    locationMessage: String?,
-    microphoneGranted: Boolean,
-    requestLocation: () -> Unit,
-    clearLocation: () -> Unit,
-    requestMicrophone: () -> Unit,
-    pickProfilePhoto: (ValueCallback<Array<Uri>>) -> Unit
-) {
+fun MelaApp(model: AppState, geo: GeoFix?, locating: Boolean, locationMessage: String?, requestLocation: () -> Unit, clearLocation: () -> Unit) {
     val w = model.workspace
     var page by rememberSaveable { mutableStateOf("Home") }
     var dialog by rememberSaveable { mutableStateOf("") }
     val mainTabs = listOf("Home", "Team", "Practice", "Map", "Help")
     val icons = listOf(Icons.Rounded.Home, Icons.Rounded.Groups, Icons.Rounded.School, Icons.Rounded.Map, Icons.Rounded.HealthAndSafety)
-
     CompositionLocalProvider(LocalHindi provides w.hindi) {
-        MaterialTheme(
-            colorScheme = lightColorScheme(
-                primary = Teal, onPrimary = Color.White, secondary = Ink,
-                background = Paper, onBackground = Ink, surface = Color.White, onSurface = Ink,
-                surfaceVariant = Mint, onSurfaceVariant = Muted, outline = Line
-            )
-        ) {
-            // First launch gateway screen check
-            if (!w.gatewayCompleted) {
-                GatewayScreen(w, model, onSignIn = { page = "Live" }, onContinueOffline = { page = "Home" })
-                return@MaterialTheme
-            }
-
+        MaterialTheme(colorScheme = lightColorScheme(primary = Teal, onPrimary = Color.White, secondary = Ink,
+            background = Paper, onBackground = Ink, surface = Color.White, onSurface = Ink,
+            surfaceVariant = Mint, onSurfaceVariant = Muted, outline = Line)) {
             BackHandler(page != "Home") { page = "Home" }
-            Scaffold(
-                containerColor = Paper,
-                topBar = {
-                    Row(
-                        Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 20.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (page !in mainTabs) IconButton(onClick = { page = "Home" }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Back", "वापस")) }
-                        else Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(Ink), contentAlignment = Alignment.Center) { Text("M", color = Paper, fontWeight = FontWeight.Black, fontSize = 24.sp) }
-                        Spacer(Modifier.width(10.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("MelaReady", fontWeight = FontWeight.Bold, fontSize = 19.sp)
-                            Text(t("PREPARE · PRACTISE · COORDINATE", "तैयारी · अभ्यास · समन्वय"), fontSize = 8.sp, letterSpacing = 0.6.sp, color = Muted)
-                        }
-                        TextButton(onClick = { model.language() }) { Text(if (w.hindi) "EN" else "हिंदी", color = Ink) }
-                        IconButton(onClick = { dialog = "Settings" }) { Icon(Icons.Rounded.Tune, t("Settings", "सेटिंग"), tint = Ink) }
+            Scaffold(containerColor = Paper, topBar = {
+                Row(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (page !in mainTabs) IconButton(onClick = { page = "Home" }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, t("Back", "वापस")) }
+                    else Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(Ink), contentAlignment = Alignment.Center) { Text("M", color = Paper, fontWeight = FontWeight.Black, fontSize = 24.sp) }
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("MelaReady", fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                        Text(t("PREPARE · PRACTISE · COORDINATE", "तैयारी · अभ्यास · समन्वय"), fontSize = 8.sp, letterSpacing = 0.6.sp, color = Muted)
                     }
-                },
-                bottomBar = {
-                    NavigationBar(containerColor = Paper, tonalElevation = 0.dp) {
-                        mainTabs.forEachIndexed { index, tab ->
-                            NavigationBarItem(
-                                selected = page == tab,
-                                onClick = { page = tab },
-                                icon = { Icon(icons[index], null) },
-                                label = { Text(t(tab, listOf("होम", "टीम", "अभ्यास", "नक्शा", "मदद")[index])) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = Ink, selectedTextColor = Ink,
-                                    indicatorColor = Mint, unselectedIconColor = Muted, unselectedTextColor = Muted
-                                )
-                            )
-                        }
+                    TextButton(onClick = { model.language() }) { Text(if (w.hindi) "EN" else "हिंदी", color = Ink) }
+                    IconButton(onClick = { dialog = "Settings" }) { Icon(Icons.Rounded.Tune, t("Settings", "सेटिंग"), tint = Ink) }
+                }
+            }, bottomBar = {
+                if(page != "Public") NavigationBar(containerColor = Paper, tonalElevation = 0.dp) {
+                    mainTabs.forEachIndexed { index, tab ->
+                        NavigationBarItem(selected = page == tab, onClick = { page = tab }, icon = { Icon(icons[index], null) },
+                            label = { Text(t(tab, listOf("होम", "टीम", "अभ्यास", "नक्शा", "मदद")[index])) },
+                            colors = NavigationBarItemDefaults.colors(selectedIconColor = Ink, selectedTextColor = Ink, indicatorColor = Mint, unselectedIconColor = Muted, unselectedTextColor = Muted))
                     }
                 }
-            ) { insets ->
+            }) { insets ->
                 Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
-                    Column(
-                        Modifier.widthIn(max = 640.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 16.dp, bottom = 28.dp),
-                        verticalArrangement = Arrangement.spacedBy(24.dp)
-                    ) {
+                    if (page == "Public") PublicHelpScreen(w.hindi) else Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(top = 16.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                         if (model.storageError) SurfaceCard {
                             Text(t("Local storage needs attention", "स्थानीय स्टोरेज में समस्या"), fontWeight = FontWeight.Bold)
                             Body(t("Changes were not saved. Existing data has not been overwritten. Reopen the app, or clear the workspace in Settings if you want to start over.", "बदलाव सेव नहीं हुए। पुराना डेटा बदला नहीं गया। ऐप दोबारा खोलें, या नई शुरुआत के लिए सेटिंग में डेटा हटाएँ।"))
                         }
-                        when (page) {
-                            "Home" -> Home(w, { dialog = "Event" }, { model.sample() }, { page = it })
-                            "Team" -> Team(w, { dialog = "Member" }, { id -> dialog = "Remove:$id" }, { page = "Live" })
+                        when(page) {
+                            "Home" -> Home(w, { page = "Events" }, { dialog = "Event" }, { model.sample() }, { page = it })
+                            "Team" -> if (model.sharedToken.isNotBlank()) NativeSharedEvents(model, geo, locating, requestLocation) { page = "Live" }
+                                      else Team(w, { dialog = "Member" }, { id -> dialog = "Remove:$id" }, { page = "Events" }, { page = "Events" })
                             "Practice" -> LearningHub(w, model)
                             "Map" -> VenueMap(geo, locating, locationMessage, requestLocation, clearLocation)
-                            "Help" -> HelpNow(geo, locating, locationMessage, requestLocation, clearLocation)
+                            "Help" -> HelpNow(geo, locating, locationMessage, requestLocation, clearLocation) { page = "Events" }
                             "Checklist" -> Checklist(w, model)
                             "Log" -> DrillLog(w, { dialog = "Incident" }, { model.advanceIncident(it) })
-                            "Live" -> SharedTeam(w, model, geo, locating, locationMessage, microphoneGranted, requestLocation, requestMicrophone, pickProfilePhoto, onBackOffline = { page = "Home" })
+                            "Talk" -> Talk()
+                            "Events" -> NativeSharedEvents(model, geo, locating, requestLocation) { page = "Live" }
+                            "Authority" -> NativeSharedEvents(model, geo, locating, requestLocation, role="authority") { page = "Live" }
+                            "Staff" -> NativeSharedEvents(model, geo, locating, requestLocation, role="staff") { page = "Live" }
+                            "Live" -> SharedTeam(geo, locating, locationMessage, requestLocation)
                         }
                     }
                 }
             }
             when {
-                dialog == "Event" -> EntryDialog(
-                    t("Create your event", "अपना कार्यक्रम बनाएँ"),
-                    listOf(t("Event name", "कार्यक्रम का नाम"), t("Venue / district", "स्थान / जिला"), t("Expected attendance", "अनुमानित संख्या")),
-                    true,
-                    t("Attendance is a planning estimate, not a live crowd count.", "यह योजना का अनुमान है, लाइव भीड़ की गिनती नहीं।"),
-                    { dialog = "" }
-                ) { a, b, c -> model.createEvent(a, b, c) }
-
-                dialog == "Member" -> EntryDialog(
-                    t("Add a local member", "स्थानीय सदस्य जोड़ें"),
-                    listOf(t("Display name", "दिखने वाला नाम"), t("Role", "भूमिका"), t("Assigned zone", "निर्धारित क्षेत्र")),
-                    false,
-                    t("Add people with their consent. This creates a local roster entry; it does not invite or verify an account.", "सहमति से नाम जोड़ें। यह केवल स्थानीय सूची है; इससे खाता या आमंत्रण नहीं बनता।"),
-                    { dialog = "" }
-                ) { a, b, c -> model.member(a, b, c) }
-
-                dialog == "Incident" -> EntryDialog(
-                    t("Add a drill note", "अभ्यास का नोट जोड़ें"),
-                    listOf(t("What was observed? (5–240 characters)", "क्या देखा? (5–240 अक्षर)"), t("Zone", "क्षेत्र")),
-                    false,
-                    t("For practice only. Nothing is transmitted to responders.", "केवल अभ्यास के लिए। कोई रिपोर्ट सहायता दल तक नहीं भेजी जाती।"),
-                    { dialog = "" }
-                ) { a, b, _ -> model.incident(a, b) }
-
-                dialog == "Settings" -> AlertDialog(
-                    onDismissRequest = { dialog = "" },
-                    title = { Text(t("Your workspace", "आपका कार्यस्थल")) },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Body(t("MelaReady 0.4 · Connected-team prototype", "MelaReady 0.4 · कनेक्टेड-टीम प्रोटोटाइप"))
-                            Body(t("Event, roster and practice progress are encrypted on this device. A location stays in memory unless you explicitly share its snapshot with a connected team.", "कार्यक्रम, सूची और अभ्यास इस डिवाइस पर एन्क्रिप्टेड हैं। लोकेशन मेमोरी में रहती है; कनेक्टेड टीम से स्नैपशॉट केवल आपके स्पष्ट शेयर करने पर जाता है।"))
-                            Body(t("Help Now opens official sources and prepares a message; it never dispatches help. Shared-team server tools are bundled with the Android Studio project.", "Help Now आधिकारिक स्रोत खोलता और संदेश तैयार करता है; यह सहायता नहीं भेजता। साझा टीम सर्वर के टूल Android Studio प्रोजेक्ट में दिए हैं।"))
-                        }
-                    },
-                    confirmButton = { TextButton(onClick = { dialog = "" }) { Text(t("Done", "ठीक है")) } },
-                    dismissButton = { TextButton(onClick = { dialog = "Clear" }) { Text(t("Clear local data", "स्थानीय डेटा हटाएँ")) } }
-                )
-
-                dialog == "Clear" -> ConfirmDialog(
-                    t("Clear this workspace?", "यह डेटा हटाएँ?"),
-                    t("Event, roster, checklist and drill history on this device will be deleted.", "इस डिवाइस का कार्यक्रम, सूची, तैयारी और अभ्यास इतिहास हट जाएगा।"),
-                    { dialog = "" }
-                ) {
+                dialog == "Event" -> EntryDialog(t("Create your event", "अपना कार्यक्रम बनाएँ"), listOf(t("Event name", "कार्यक्रम का नाम"), t("Venue / district", "स्थान / जिला"), t("Expected attendance", "अनुमानित संख्या")), true,
+                    t("Attendance is a planning estimate, not a live crowd count.", "यह योजना का अनुमान है, लाइव भीड़ की गिनती नहीं।"), { dialog = "" }) { a, b, c -> model.createEvent(a, b, c) }
+                dialog == "Member" -> EntryDialog(t("Add a local member", "स्थानीय सदस्य जोड़ें"), listOf(t("Display name", "दिखने वाला नाम"), t("Role", "भूमिका"), t("Assigned zone", "निर्धारित क्षेत्र")), false,
+                    t("Add people with their consent. This creates a local roster entry; it does not invite or verify an account.", "सहमति से नाम जोड़ें। यह केवल स्थानीय सूची है; इससे खाता या आमंत्रण नहीं बनता।"), { dialog = "" }) { a, b, c -> model.member(a, b, c) }
+                dialog == "Incident" -> EntryDialog(t("Add a drill note", "अभ्यास का नोट जोड़ें"), listOf(t("What was observed? (5–240 characters)", "क्या देखा? (5–240 अक्षर)"), t("Zone", "क्षेत्र")), false,
+                    t("For practice only. Nothing is transmitted to responders.", "केवल अभ्यास के लिए। कोई रिपोर्ट सहायता दल तक नहीं भेजी जाती।"), { dialog = "" }) { a, b, _ -> model.incident(a, b) }
+                dialog == "Settings" -> AlertDialog(onDismissRequest = { dialog = "" }, title = { Text(t("Your workspace", "आपका कार्यस्थल")) }, text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Body(t("MelaReady 0.9.3 · Event-coordination prototype", "MelaReady 0.9.3 · टीम तैयारी प्रोटोटाइप"))
+                        Body(t("Event, roster and practice progress are encrypted on this device. A location stays in memory unless you explicitly share its snapshot with a connected team.", "कार्यक्रम, सूची और अभ्यास इस डिवाइस पर एन्क्रिप्टेड हैं। लोकेशन मेमोरी में रहती है; कनेक्टेड टीम से स्नैपशॉट केवल आपके स्पष्ट शेयर करने पर जाता है।"))
+                        Body(t("Help Now opens official sources and prepares a message; it never dispatches help. Shared-team server tools are bundled with the Android Studio project.", "Help Now आधिकारिक स्रोत खोलता और संदेश तैयार करता है; यह सहायता नहीं भेजता। साझा टीम सर्वर के टूल Android Studio प्रोजेक्ट में दिए हैं।"))
+                    }
+                }, confirmButton = { TextButton(onClick = { dialog = "" }) { Text(t("Done", "ठीक है")) } }, dismissButton = { TextButton(onClick = { dialog = "Clear" }) { Text(t("Clear local data", "स्थानीय डेटा हटाएँ")) } })
+                dialog == "Clear" -> ConfirmDialog(t("Clear this workspace?", "यह डेटा हटाएँ?"), t("Event, roster, checklist and drill history on this device will be deleted.", "इस डिवाइस का कार्यक्रम, सूची, तैयारी और अभ्यास इतिहास हट जाएगा।"), { dialog = "" }) {
                     if (model.clear()) { clearLocation(); page = "Home"; dialog = "" }
                 }
-
-                dialog.startsWith("Remove:") -> ConfirmDialog(
-                    t("Remove member?", "सदस्य हटाएँ?"),
-                    t("Only this local roster entry will be removed.", "केवल इस स्थानीय सूची से नाम हटेगा।"),
-                    { dialog = "" }
-                ) { if (model.removeMember(dialog.substringAfter(':'))) dialog = "" }
+                dialog.startsWith("Remove:") -> ConfirmDialog(t("Remove member?", "सदस्य हटाएँ?"), t("Only this local roster entry will be removed.", "केवल इस स्थानीय सूची से नाम हटेगा।"), { dialog = "" }) { if (model.removeMember(dialog.substringAfter(':'))) dialog = "" }
             }
         }
     }
 }
 
-@Composable
-private fun GatewayScreen(
-    w: Workspace,
-    model: AppState,
-    onSignIn: () -> Unit,
-    onContinueOffline: () -> Unit
-) {
-    Surface(modifier = Modifier.fillMaxSize(), color = Paper) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(onClick = { model.language() }) {
-                    Text(if (w.hindi) "EN" else "हिंदी", color = Ink, fontWeight = FontWeight.Bold)
-                }
-            }
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.widthIn(max = 500.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(76.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(Ink),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("M", color = Paper, fontWeight = FontWeight.Black, fontSize = 44.sp)
-                }
-
-                Text("MelaReady", fontWeight = FontWeight.Black, fontSize = 36.sp, color = Ink)
-
-                Text(
-                    t("PREPARE · PRACTISE · COORDINATE", "तैयारी · अभ्यास · समन्वय"),
-                    fontSize = 11.sp,
-                    letterSpacing = 1.2.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Muted
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    t(
-                        "Sign in to coordinate with your joined team, or continue offline for training and preparation.",
-                        "अपनी जुड़ी टीम के साथ समन्वय के लिए साइन इन करें, या प्रशिक्षण और तैयारी के लिए ऑफलाइन जारी रखें।"
-                    ),
-                    fontSize = 15.sp,
-                    lineHeight = 22.sp,
-                    color = Muted,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
-            }
-
-            Column(
-                modifier = Modifier.fillMaxWidth().widthIn(max = 500.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Button(
-                    onClick = {
-                        model.completeGateway()
-                        onSignIn()
-                    },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Ink, contentColor = Paper)
-                ) {
-                    Icon(Icons.Rounded.AccountCircle, null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        t("Sign in / Create account", "साइन इन / खाता बनाएँ"),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp
-                    )
-                }
-
-                OutlinedButton(
-                    onClick = {
-                        model.completeGateway()
-                        onContinueOffline()
-                    },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Text(
-                        t("Continue offline", "ऑफलाइन जारी रखें"),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp,
-                        color = Ink
-                    )
-                }
-
-                Text(
-                    t(
-                        "No permissions are requested on this screen.",
-                        "इस स्क्रीन पर कोई अनुमति नहीं माँगी जाती।"
-                    ),
-                    fontSize = 11.sp,
-                    color = Muted,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun Home(w: Workspace, create: () -> Unit, sample: () -> Unit, go: (String) -> Unit) {
+@Composable private fun Home(w: Workspace, createConnected: () -> Unit, createLocal: () -> Unit, sample: () -> Unit, go: (String) -> Unit) {
     Eyebrow(t("YOUR EVENT COMPANION", "आपका कार्यक्रम साथी"))
     Heading(t("A calmer start.\nA prepared team.", "शांत शुरुआत।\nतैयार टीम।"))
-
-    // PROMINENT LIVE TEAM ENTRY CARD (Requirement #2)
-    SurfaceCard(Teal) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Box(
-                Modifier.size(44.dp).background(Color.White.copy(alpha = 0.2f), CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Rounded.CloudSync, null, tint = Paper)
-            }
-            Column(Modifier.weight(1f)) {
-                Text(t("Live Team", "लाइव टीम"), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Paper)
-                Text(
-                    t("Sign in · Tasks · Reports · Push-to-Talk", "साइन इन · कार्य · रिपोर्ट · पुश-टू-टॉक"),
-                    fontSize = 12.sp,
-                    color = Color(0xFFD6E4D8)
-                )
-            }
-            Button(
-                onClick = { go("Live") },
-                colors = ButtonDefaults.buttonColors(containerColor = Paper, contentColor = Ink)
-            ) {
-                Text(t("Open", "खोलें"))
-            }
-        }
+    SurfaceCard {
+        Text(t("Public Help & Assistance", "जन सहायता"), fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        Body(t("Visitors can scan the event’s public QR without a staff account or private code.", "आगंतुक बिना कर्मचारी खाते या निजी कोड के जन QR स्कैन कर सकते हैं।"))
+        Primary(t("Open Public Help", "जन सहायता खोलें")) { go("Public") }
     }
-
+    SurfaceCard(Ink) {
+        Text(t("Event Authority", "आयोजक"), fontWeight=FontWeight.Bold, fontSize=22.sp, color=Paper)
+        Text(t("Create events, manage the team, security and public assistance.", "कार्यक्रम बनाएँ, टीम और सहायता संभालें।"), color=Paper)
+        Button(onClick={go("Authority")}, modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Paper,contentColor=Ink)){Text(t("Authority sign in / register", "आयोजक साइन इन / पंजीकरण"))}
+    }
+    SurfaceCard(Color(0xFFE4EDF9)) {
+        Text(t("Team Member", "टीम सदस्य"),fontWeight=FontWeight.Bold,fontSize=22.sp,color=Color(0xFF254F85))
+        Body(t("Join with the private code and optional joining PIN.", "निजी कोड और वैकल्पिक PIN से जुड़ें।"))
+        Button(onClick={go("Staff")},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF254F85))){Text(t("Team sign in / join", "टीम साइन इन / जुड़ें"))}
+    }
+    SectionLabel(t("Offline practice", "ऑफ़लाइन अभ्यास"))
     if (w.event == null) {
-        SurfaceCard(Ink) {
-            Tag(t("START HERE", "यहाँ से शुरू करें"), Saffron, Ink)
-            Text(t("Bring your people\nand plan together.", "लोगों और तैयारी\nको साथ लाएँ।"), fontSize = 26.sp, lineHeight = 33.sp, color = Paper, fontWeight = FontWeight.SemiBold)
-            Text(t("Set up a venue, assign roles and practise before the day.", "स्थान तय करें, भूमिका बाँटें और कार्यक्रम से पहले अभ्यास करें।"), color = Color(0xFFD6E4D8), lineHeight = 23.sp)
-            Button(onClick = create, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), colors = ButtonDefaults.buttonColors(containerColor = Paper, contentColor = Ink)) { Text(t("Create an event", "कार्यक्रम बनाएँ")); Spacer(Modifier.width(8.dp)); Icon(Icons.AutoMirrored.Rounded.ArrowForward, null) }
-        }
-        OutlinedButton(onClick = sample, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(t("Explore a fictional sample", "काल्पनिक नमूना देखें")) }
-        Body(t("A local prototype for preparation and practice. No live response services are connected.", "तैयारी और अभ्यास का स्थानीय प्रोटोटाइप। लाइव सहायता सेवाएँ नहीं जुड़ी हैं।"))
+        OutlinedButton(onClick = createLocal, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(t("Create an offline practice event", "ऑफ़लाइन अभ्यास कार्यक्रम बनाएँ")) }
+        TextButton(onClick = sample, modifier = Modifier.fillMaxWidth()) { Text(t("Explore a fictional sample", "काल्पनिक नमूना देखें")) }
+        Body(t("Shared events need a server and sign-in. Offline practice events do not get invitation codes.", "साझा कार्यक्रम के लिए सर्वर और साइन इन चाहिए। ऑफ़लाइन अभ्यास में आमंत्रण कोड नहीं मिलता।"))
     } else {
         SurfaceCard(Ink) {
             Tag(t(if (w.event.sample) "FICTIONAL SAMPLE" else "LOCAL EVENT", if (w.event.sample) "काल्पनिक नमूना" else "स्थानीय कार्यक्रम"), Saffron, Ink)
@@ -384,307 +175,62 @@ private fun Home(w: Workspace, create: () -> Unit, sample: () -> Unit, go: (Stri
         ActionCard("01", t("Practise before the day", "कार्यक्रम से पहले अभ्यास"), t("A 3-decision communication drill", "संचार के 3 निर्णयों का अभ्यास"), Icons.Rounded.PlayCircle) { go("Practice") }
         ActionCard("02", t("Check the essentials", "ज़रूरी तैयारी जाँचें"), t("${w.checks.size}/4 planning items marked", "तैयारी के ${w.checks.size}/4 बिंदु चिह्नित"), Icons.Rounded.Checklist) { go("Checklist") }
         ActionCard("03", t("Open the drill log", "अभ्यास लॉग खोलें"), t("${w.incidents.size} notes · stored on this device", "${w.incidents.size} नोट · इसी डिवाइस पर"), Icons.Rounded.FactCheck) { go("Log") }
+        ActionCard("LIVE", t("Create / Join a shared event", "साझा कार्यक्रम बनाएँ / जुड़ें"), t("Get a unique 3-letter + 3-digit event code", "तीन अक्षर और तीन अंकों का विशेष कोड पाएँ"), Icons.Rounded.CloudSync) { createConnected() }
     }
 }
 
-@Composable
-private fun Team(w: Workspace, add: () -> Unit, remove: (String) -> Unit, live: () -> Unit) {
+@Composable private fun Team(w: Workspace, add: () -> Unit, remove: (String) -> Unit, live: () -> Unit, talk: () -> Unit) {
     Eyebrow(t("PEOPLE & ROLES", "लोग और भूमिकाएँ")); Heading(t("Everyone has\na part to play.", "हर सदस्य की\nअपनी भूमिका।"))
     Body(t("Keep a device-local roster, or connect the bundled demo server for real joined accounts and shared follow-up.", "डिवाइस पर स्थानीय सूची रखें, या जुड़े खाते और साझा फॉलो-अप के लिए दिया गया डेमो सर्वर कनेक्ट करें।"))
-
-    // ONE COMBINED LIVE TEAM CARD WITH STATUS CHIP (Requirement #3)
-    SurfaceCard(Ink) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            Tag(t("CONNECTED SYSTEM", "कनेक्टेड सिस्टम"), Saffron, Ink)
-            Tag(t("READY", "तैयार"), Mint, Teal)
-        }
-        Text(t("Open Live Team", "लाइव टीम खोलें"), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Paper)
-        Text(
-            t("Accounts · Invites · Tasks · Reports · Location · Voice", "खाते · आमंत्रण · कार्य · रिपोर्ट · लोकेशन · वॉइस"),
-            color = Color(0xFFD6E4D8),
-            fontSize = 13.sp,
-            lineHeight = 18.sp
-        )
-        Spacer(Modifier.height(4.dp))
-        Button(
-            onClick = live,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Paper, contentColor = Ink)
-        ) {
-            Icon(Icons.Rounded.CloudSync, null)
-            Spacer(Modifier.width(8.dp))
-            Text(t("Open Live Team", "लाइव टीम खोलें"), fontWeight = FontWeight.Bold)
-        }
-    }
-
+    // Connected team access must NOT be blocked by an empty local practice workspace.
+    ActionCard("LIVE", t("Create or join a shared event", "साझा कार्यक्रम बनाएँ या जुड़ें"), t("Invite code · tasks · joined accounts", "आमंत्रण कोड · काम · जुड़े खाते"), Icons.Rounded.CloudSync) { live() }
     if (w.event == null) {
-        Empty(t("Create an event from Home to add your local team.", "स्थानीय टीम जोड़ने के लिए होम से कार्यक्रम बनाएँ।"))
+        Empty(t("Create an offline practice event from Home to add a local roster, or use Shared Team above to join a real event.", "स्थानीय सूची के लिए होम से ऑफ़लाइन अभ्यास बनाएँ, या ऊपर Shared Team से लाइव कार्यक्रम में जुड़ें।"))
         return
     }
-
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        SectionLabel(t("${w.members.size} local members", "${w.members.size} स्थानीय सदस्य"), Modifier.weight(1f))
+        SectionLabel(t("${w.members.size} members", "${w.members.size} सदस्य"), Modifier.weight(1f))
         TextButton(onClick = add) { Icon(Icons.Rounded.Add, null); Text(t("Add", "जोड़ें")) }
     }
-
-    if (w.members.isEmpty()) {
-        Empty(t("Start with the team lead, then add each role and zone.", "पहले टीम लीड, फिर अन्य भूमिकाएँ और क्षेत्र जोड़ें।"))
-    }
-
+    if (w.members.isEmpty()) Empty(t("Start with the team lead, then add each role and zone.", "पहले टीम लीड, फिर अन्य भूमिकाएँ और क्षेत्र जोड़ें।"))
     w.members.forEach { m ->
         SurfaceCard {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Box(Modifier.size(44.dp).background(Mint, CircleShape), contentAlignment = Alignment.Center) {
-                    Text(m.name.take(1).uppercase(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(m.name, fontWeight = FontWeight.SemiBold)
-                    Body(m.role)
-                    Text(m.zone, color = Teal, fontSize = 12.sp)
-                }
-                IconButton(onClick = { remove(m.id) }) {
-                    Icon(Icons.Rounded.Close, t("Remove member", "सदस्य हटाएँ"), tint = Muted, modifier = Modifier.size(18.dp))
-                }
+                Box(Modifier.size(44.dp).background(Mint, CircleShape), contentAlignment = Alignment.Center) { Text(m.name.take(1).uppercase(), fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) { Text(m.name, fontWeight = FontWeight.SemiBold); Body(m.role); Text(m.zone, color = Teal, fontSize = 12.sp) }
+                IconButton(onClick = { remove(m.id) }) { Icon(Icons.Rounded.Close, t("Remove member", "सदस्य हटाएँ"), tint = Muted, modifier = Modifier.size(18.dp)) }
             }
         }
     }
+    ActionCard("↗", t("Team voice", "टीम की आवाज़"), t("Connect online to record and hear clips", "ऑनलाइन जुड़कर क्लिप रिकॉर्ड करें"), Icons.Rounded.Mic) { talk() }
 }
 
-private sealed interface ConnectionState {
-    object NotConnected : ConnectionState
-    object Checking : ConnectionState
-    object Connected : ConnectionState
-    data class ConnectionFailed(val message: String) : ConnectionState
-}
-
-@Composable
-private fun SharedTeam(
-    w: Workspace,
-    model: AppState,
-    geo: GeoFix?,
-    locating: Boolean,
-    locationMessage: String?,
-    microphoneGranted: Boolean,
-    requestLocation: () -> Unit,
-    requestMicrophone: () -> Unit,
-    pickProfilePhoto: (ValueCallback<Array<Uri>>) -> Unit,
-    onBackOffline: () -> Unit
-) {
-    var serverInput by rememberSaveable { mutableStateOf(w.serverUrl) }
-    var connState by remember { mutableStateOf<ConnectionState>(ConnectionState.NotConnected) }
-    var expandedSettings by rememberSaveable { mutableStateOf(false) }
-    var showHelpDialog by rememberSaveable { mutableStateOf(false) }
-    var web by remember { mutableStateOf<WebView?>(null) }
-    val currentMicPermission = rememberUpdatedState(microphoneGranted)
-
-    val runCheck = {
-        connState = ConnectionState.Checking
-        model.setServerUrl(serverInput)
-        Thread {
-            try {
-                val target = serverInput.trimEnd('/') + "/api/health"
-                val conn = java.net.URL(target).openConnection() as java.net.HttpURLConnection
-                conn.connectTimeout = 4000
-                conn.readTimeout = 4000
-                conn.requestMethod = "GET"
-                val code = conn.responseCode
-                if (code == 200) {
-                    connState = ConnectionState.Connected
-                } else {
-                    connState = ConnectionState.ConnectionFailed("HTTP $code from server")
-                }
-            } catch (_: Exception) {
-                connState = ConnectionState.ConnectionFailed(
-                    "Team server could not be reached. Confirm that the backend is running and both devices are connected to the same trusted Wi-Fi."
-                )
-            }
-        }.start()
-    }
-
-    LaunchedEffect(Unit) {
-        if (connState is ConnectionState.NotConnected) {
-            runCheck()
-        }
-    }
-
-    Eyebrow(t("CONNECTED WORKSPACE · V4", "कनेक्टेड कार्यस्थल · V4"))
+@Composable private fun SharedTeam(geo:GeoFix?, locating:Boolean, locationMessage:String?, requestLocation:()->Unit) {
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("melaready_server_address", android.content.Context.MODE_PRIVATE) }
+    var server by rememberSaveable { mutableStateOf(prefs.getString("url", "https://melaready-api.onrender.com") ?: "https://melaready-api.onrender.com") }
+    var active by rememberSaveable { mutableStateOf(false) }
+    Eyebrow(t("CONNECTED WORKSPACE · V0.6", "कनेक्टेड कार्यस्थल · V3"))
     Heading(t("One team.\nVisible follow-up.", "एक टीम।\nस्पष्ट फॉलो-अप।"))
-
-    // STATUS BADGE CHIP
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        val (chipText, chipBg, chipFg) = when (connState) {
-            is ConnectionState.NotConnected -> Triple(t("Not connected", "कनेक्ट नहीं"), Color(0xFFE0E5DB), Ink)
-            is ConnectionState.Checking -> Triple(t("Checking...", "जाँच जारी..."), Color(0xFFFFE7D2), Color(0xFF914A17))
-            is ConnectionState.Connected -> Triple(t("Connected", "कनेक्टेड"), Mint, Teal)
-            is ConnectionState.ConnectionFailed -> Triple(t("Connection failed", "कनेक्शन विफल"), Color(0xFFFFE0DB), Color(0xFFA12F20))
-        }
-        Tag(chipText, chipBg, chipFg)
-    }
-
-    // EXPANDABLE SETTINGS SECTION (Requirement #4)
-    SurfaceCard {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                t("Advanced connection settings", "उन्नत कनेक्शन सेटिंग"),
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 15.sp
-            )
-            IconButton(onClick = { expandedSettings = !expandedSettings }) {
-                Icon(if (expandedSettings) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
-            }
-        }
-
-        if (expandedSettings) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = serverInput,
-                    onValueChange = { serverInput = it.take(200) },
-                    label = { Text(t("Server URL", "सर्वर URL")) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { runCheck() }, modifier = Modifier.weight(1f)) {
-                        Text(t("Connect", "कनेक्ट करें"))
-                    }
-                    OutlinedButton(onClick = { showHelpDialog = true }) {
-                        Icon(Icons.Rounded.HelpOutline, null)
-                    }
-                }
-            }
-        }
-    }
-
-    // RENDER STATES
-    when (val state = connState) {
-        is ConnectionState.Checking -> {
-            SurfaceCard {
-                CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally), color = Teal)
-                Text(
-                    t("Checking backend server health...", "बैकएंड सर्वर की स्थिति जाँची जा रही है..."),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
-
-        is ConnectionState.ConnectionFailed -> {
-            SurfaceCard {
-                Tag(t("CONNECTION ERROR", "कनेक्शन त्रुटि"), Color(0xFFFFE0DB), Color(0xFFA12F20))
-                Text(state.message, color = Ink, fontSize = 14.sp, lineHeight = 20.sp)
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { runCheck() }, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Rounded.Refresh, null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(t("Retry", "पुनः प्रयास करें"))
-                    }
-                    OutlinedButton(onClick = { expandedSettings = true }, modifier = Modifier.fillMaxWidth()) {
-                        Text(t("Edit server address", "सर्वर पता बदलें"))
-                    }
-                    OutlinedButton(onClick = onBackOffline, modifier = Modifier.fillMaxWidth()) {
-                        Text(t("Continue offline", "ऑफलाइन जारी रखें"))
-                    }
-                }
-            }
-        }
-
-        is ConnectionState.Connected -> {
-            // LOCATION & MIC BAR FOR CONNECTED WORKSPACE
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (geo == null) {
-                    OutlinedButton(onClick = requestLocation, enabled = !locating, modifier = Modifier.weight(1f)) {
-                        Text(if (locating) t("Locating...", "लोकेशन...") else t("Get Location", "लोकेशन लें"))
-                    }
-                } else {
-                    Button(
-                        onClick = {
-                            web?.evaluateJavascript("shareNativeLocation(${geo.latitude},${geo.longitude},${geo.accuracy ?: -1f},${geo.capturedAt / 1000})", null)
-                        },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(t("Share Snapshot (5m)", "स्नैपशॉट शेयर (5मिश्र)"))
-                    }
-                }
-
-                OutlinedButton(
-                    onClick = requestMicrophone,
-                    enabled = !microphoneGranted
-                ) {
-                    Icon(if (microphoneGranted) Icons.Rounded.Mic else Icons.Rounded.MicOff, null)
-                }
-            }
-
-            if (locationMessage != null) Body(locationMessage)
-
-            // WEBVIEW CONTAINER (Requirement #13)
-            Surface(
-                Modifier.fillMaxWidth().height(640.dp),
-                shape = RoundedCornerShape(22.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Line)
-            ) {
-                AndroidView(
-                    factory = { ctx ->
-                        WebView(ctx).apply {
-                            settings.javaScriptEnabled = true
-                            settings.domStorageEnabled = true
-                            webViewClient = object : WebViewClient() {}
-                            webChromeClient = object : WebChromeClient() {
-                                override fun onPermissionRequest(request: PermissionRequest) {
-                                    if (currentMicPermission.value && request.resources.all { it == PermissionRequest.RESOURCE_AUDIO_CAPTURE }) {
-                                        request.grant(request.resources)
-                                    } else {
-                                        requestMicrophone()
-                                        request.deny()
-                                    }
-                                }
-
-                                override fun onShowFileChooser(
-                                    webView: WebView?,
-                                    callback: ValueCallback<Array<Uri>>,
-                                    params: FileChooserParams?
-                                ): Boolean {
-                                    pickProfilePhoto(callback)
-                                    return true
-                                }
-                            }
-                            web = this
-                            loadUrl(serverInput.trimEnd('/') + "/")
-                        }
-                    },
-                    update = { view ->
-                        web = view
-                        if (view.url?.startsWith(serverInput.trimEnd('/')) != true) {
-                            view.loadUrl(serverInput.trimEnd('/') + "/")
-                        }
-                    }
-                )
-            }
-        }
-
-        else -> {}
-    }
-
-    if (showHelpDialog) {
-        AlertDialog(
-            onDismissRequest = { showHelpDialog = false },
-            title = { Text(t("Backend Setup Instructions", "बैकएंड सेटअप निर्देश")) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Body(t("Start server on laptop:", "लैपटॉप पर सर्वर चालू करें:"))
-                    Text("python server/server.py --host 0.0.0.0 --port 8080", fontFamily = FontFamily.Monospace, fontSize = 12.sp)
-                    Body(t("Emulator address:", "एमुलेटर पता:"))
-                    Text("http://10.0.2.2:8080", fontFamily = FontFamily.Monospace, fontSize = 12.sp)
-                    Body(t("Physical phone address:", "भौतिक फोन पता:"))
-                    Text("http://<your-laptop-lan-ip>:8080", fontFamily = FontFamily.Monospace, fontSize = 12.sp)
-                }
-            },
-            confirmButton = { TextButton(onClick = { showHelpDialog = false }) { Text(t("OK", "ठीक है")) } }
-        )
-    }
+    Body(t("Connect to your public Render HTTPS URL, or run the bundled Python server on your laptop for local testing.", "दिया गया सर्वर लैपटॉप पर चलाएँ। एमुलेटर में 10.0.2.2 और फ़ोन में लैपटॉप का LAN पता डालें। केवल विश्वसनीय टेस्ट नेटवर्क पर उपयोग करें।"))
+    OutlinedTextField(server,{server=it.take(200);active=false},label={Text(t("Team server URL","टीम सर्वर URL"))},singleLine=true,modifier=Modifier.fillMaxWidth())
+    Button(onClick={ prefs.edit().putString("url", server.trim().trimEnd('/')).apply(); active=true },enabled=(server.startsWith("http://")||server.startsWith("https://")) && server.trim().length>9,modifier=Modifier.fillMaxWidth()){Text(t("Connect · Create or Join Event","कनेक्ट करें · कार्यक्रम बनाएँ या जुड़ें"))}
+    if(geo==null) OutlinedButton(onClick=requestLocation,enabled=!locating,modifier=Modifier.fillMaxWidth()){Text(if(locating)t("Finding location…","लोकेशन खोज रहे हैं…") else t("Prepare a fresh location snapshot","नया लोकेशन स्नैपशॉट तैयार करें"))}
+    else OutlinedButton(onClick={
+        try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(server.trimEnd('/') + "/"))) }
+        catch (_: Exception) { Toast.makeText(context, "Browser unavailable", Toast.LENGTH_SHORT).show() }
+    },enabled=active,modifier=Modifier.fillMaxWidth()){Text(t("Open web workspace to share location","लोकेशन साझा करने के लिए वेब खोलें"))}
+    if(locationMessage!=null)Body(locationMessage)
+    if(active) SurfaceCard {
+        Tag(t("OPEN WEB WORKSPACE", "वेब कार्यस्थल खोलें"))
+        Body(t("The full browser workspace opens outside this app to avoid the emulator WebView freeze. Native event creation and team voice clips are available on the Create / Join screen.",
+            "एमुलेटर में अटकने से बचाने के लिए वेब कार्यस्थल बाहरी ब्राउज़र में खुलता है। मूल ऐप में इवेंट और वॉइस क्लिप उपलब्ध हैं।"))
+        OutlinedButton(onClick={
+            try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(server.trimEnd('/') + "/"))) }
+            catch (_: Exception) { Toast.makeText(context, "Browser unavailable", Toast.LENGTH_SHORT).show() }
+        },modifier=Modifier.fillMaxWidth()) { Text(t("Open shared web workspace","वेब कार्यस्थल खोलें")) }
+    } else SurfaceCard { Tag(t("SERVER REQUIRED","सर्वर आवश्यक")); Body(t("Connect first. Local practice and Help Now work offline.","पहले सर्वर कनेक्ट करें। स्थानीय अभ्यास बिना सर्वर चलता है।")) }
+    Body(t("Sign in or create an account in the connected page. After creating the event, copy the 6-character code; others can sign in and join with it. The demo server is for controlled trials, not a hosted emergency service.","कनेक्टेड पेज पर साइन इन करें। कार्यक्रम बनाकर 6-अक्षर का कोड कॉपी करें। दूसरे सदस्य उसी सर्वर पर साइन इन करके जुड़ सकते हैं।"))
 }
 
 private data class Question(val en: String, val hi: String, val choices: List<Pair<String, String>>, val whyEn: String, val whyHi: String)
@@ -802,7 +348,7 @@ private val questions = listOf(
     }
 }
 
-@Composable private fun HelpNow(geo: GeoFix?, locating: Boolean, error: String?, request:()->Unit, clear:()->Unit) {
+@Composable private fun HelpNow(geo: GeoFix?, locating: Boolean, error: String?, request:()->Unit, clear:()->Unit, openConnectedSos:()->Unit) {
     val context=LocalContext.current
     var step by rememberSaveable { mutableIntStateOf(1) }
     var hazard by rememberSaveable { mutableStateOf("Flood") }
@@ -819,6 +365,9 @@ private val questions = listOf(
     Heading(t("Help Now", "अभी सहायता"))
     Body(t("A calm three-step card for floods, severe weather and crowded gatherings. It points to official help; it is not an emergency service.", "बाढ़, गंभीर मौसम और भीड़ वाले कार्यक्रमों के लिए शांत तीन-चरण कार्ड। यह आधिकारिक सहायता दिखाता है; स्वयं आपात सेवा नहीं है।"))
     Button(onClick={open("tel:112")},colors=ButtonDefaults.buttonColors(containerColor=Color(0xFFB9472F)),modifier=Modifier.fillMaxWidth().heightIn(min=54.dp)){Icon(Icons.Rounded.Call,null);Spacer(Modifier.width(8.dp));Text(t("Call 112","112 पर कॉल करें"))}
+    OutlinedButton(onClick=openConnectedSos, modifier=Modifier.fillMaxWidth()) {
+        Text(t("Open in-event SOS (not official emergency dispatch)","आयोजन SOS खोलें (सरकारी आपात सहायता नहीं)"))
+    }
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){(1..3).forEach{n->FilterChip(selected=step==n,onClick={step=n},label={Text(n.toString())},modifier=Modifier.weight(1f))}}
     when(step){
         1 -> SurfaceCard {
@@ -912,6 +461,17 @@ private val questions = listOf(
             Text(when(i.status) { IncidentStatus.SAVED -> t("Simulate acknowledgement", "प्राप्ति का अभ्यास"); IncidentStatus.ACKNOWLEDGED -> t("Simulate assignment", "काम सौंपने का अभ्यास"); else -> t("Simulate resolution", "समाधान का अभ्यास") })
         }
     } }
+}
+
+@Composable private fun Talk() {
+    Eyebrow(t("TEAM COMMUNICATION", "टीम का संचार")); Heading(t("One clear voice.\nOne shared channel.", "एक स्पष्ट आवाज़।\nएक साझा चैनल।"))
+    SurfaceCard {
+        Tag(t("NOT CONNECTED", "कनेक्ट नहीं है"))
+        Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) { Box(Modifier.size(128.dp).background(Mint, CircleShape), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.MicOff, null, tint = Muted, modifier = Modifier.size(46.dp)) } }
+        Text(t("Push-to-talk comes next", "अगला चरण: पुश-टू-टॉक"), fontWeight = FontWeight.SemiBold, fontSize = 22.sp)
+        Body(t("This preview does not record or send audio. Working voice needs sign-in, event permissions, a voice server and tests on two real phones.", "यह प्रीव्यू आवाज़ रिकॉर्ड या भेजता नहीं है। लाइव आवाज़ के लिए साइन-इन, अनुमति, वॉइस सर्वर और दो फ़ोन पर जाँच चाहिए।"))
+        Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(t("Channel unavailable", "चैनल उपलब्ध नहीं")) }
+    }
 }
 
 @Composable private fun SurfaceCard(color: Color = Color.White, content: @Composable ColumnScope.() -> Unit) {

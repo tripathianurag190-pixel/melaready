@@ -1,6 +1,6 @@
-# MelaReady v0.3 — Android Studio source
+# MelaReady v0.2 — Android Studio source
 
-Backend, login, permissions aur two-device setup ke liye `START_V3_HINGLISH.md` padho.
+Shared team aur two-device setup ke liye `START_V2_HINGLISH.md` bhi padho.
 
 Naam: **MelaReady**. Matlab: mela ya gathering se pehle taiyaar team.
 
@@ -32,6 +32,6 @@ Agla engineering milestone: authenticated event membership + live incident sync.
 
 ## Presentation mein sahi claim
 
-“Humne local preparation ke saath login-based shared team, tasks, reports, expiring location aur short voice clips ka controlled Android prototype banaya hai. Yeh government dispatch ya production emergency service nahi hai.”
+“Humne event planning, local role roster aur communication rehearsal ka Android prototype banaya hai. Live team sync aur push-to-talk next milestone hain.”
 
 Abhi app ko real-time rescue, government-approved, exact GPS, working walkie-talkie ya lakh users tested kehna sahi nahi hoga.

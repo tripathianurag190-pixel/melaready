@@ -3,6 +3,8 @@
 
 This is a hackathon prototype, not an emergency-dispatch service.
 """
+import sys
+import public_help
 import argparse, base64, binascii, hashlib, hmac, json, os, re, secrets, sqlite3, string, time, uuid
 from collections import defaultdict, deque
 from contextlib import contextmanager
@@ -154,6 +156,9 @@ def init():
     """Additive migration: preserves existing users, event codes, voice clips and tasks."""
     with connect() as c:
         c.executescript(POSTGRES_SCHEMA if DATABASE_URL else SQLITE_SCHEMA)
+        c.executescript(public_help.SCHEMA)
+        c.execute("CREATE TABLE IF NOT EXISTS event_join_pins(event_id TEXT PRIMARY KEY REFERENCES events(id), pin_hash TEXT NOT NULL)")
+        c.execute("CREATE TABLE IF NOT EXISTS organisation_profiles(user_id TEXT PRIMARY KEY REFERENCES users(id), organisation TEXT NOT NULL)")
         migrations = {
             "events": {"locked": "INTEGER NOT NULL DEFAULT 0", "archived": "INTEGER NOT NULL DEFAULT 0", "updated": "BIGINT NOT NULL DEFAULT 0"},
             "audit": {"target": "TEXT NOT NULL DEFAULT ''", "detail": "TEXT NOT NULL DEFAULT ''"},
@@ -201,8 +206,11 @@ def member(c,event,user):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version="MelaReadyDemo/0.7"
-    def log_message(self,fmt,*args): print("%s - %s"%(self.address_string(),fmt%args))
+    server_version="MelaReadyDemo/0.9.3"
+    _help_root=ROOT
+    def log_message(self,fmt,*args):
+        # Log route only; no query strings, public identifiers, phone numbers or tokens.
+        print(self.command, urlparse(self.path).path, flush=True)
     def send_json(self,status,payload):
         raw=json.dumps(payload,separators=(",",":"),ensure_ascii=False).encode()
         self.send_response(status);self.send_header("Content-Type","application/json; charset=utf-8");self.send_header("Cache-Control","no-store");self.send_header("X-Content-Type-Options","nosniff");self.send_header("Content-Length",str(len(raw)));self.end_headers();self.wfile.write(raw)
@@ -215,7 +223,10 @@ class Handler(BaseHTTPRequestHandler):
         try:n=int(self.headers.get("Content-Length","0"))
         except ValueError:raise ApiError(400,"Invalid body")
         if n<0 or n>MAX_BODY:raise ApiError(413,"Body too large")
-        try:return json.loads(self.rfile.read(n) or b"{}")
+        try:
+            data=json.loads(self.rfile.read(n) or b"{}")
+            if not isinstance(data,dict):raise ValueError("Expected object")
+            return data
         except Exception:raise ApiError(400,"Invalid JSON")
     def auth(self,c):
         value=self.headers.get("Authorization","")
@@ -226,12 +237,16 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         p=urlparse(self.path)
         try:
+            if p.path in ("/help","/help-desk","/visitor"):
+                return public_help.html(self,{"/help":"public_help.html","/help-desk":"help_desk.html","/visitor":"visitor.html"}[p.path])
+            if p.path.startswith("/api/help/"):
+                with connect() as c:return public_help.handle(self,c,p.path,{},parse_qs(p.query),"GET",sys.modules[__name__])
             if p.path=="/":
                 raw=(ROOT/"web"/"index.html").read_bytes();self.send_response(200);self.send_header("Content-Type","text/html; charset=utf-8");self.send_header("Cache-Control","no-store");self.send_header("Content-Length",str(len(raw)));self.end_headers();self.wfile.write(raw);return
             if p.path=="/health":
                 with connect() as c:
                     c.execute("SELECT 1").fetchone()
-                return self.send_json(200,{"ok":True,"version":"0.7.0","database":"postgresql" if DATABASE_URL else "sqlite"})
+                return self.send_json(200,{"ok":True,"version":"0.9.3","database":"postgresql" if DATABASE_URL else "sqlite"})
             if p.path=="/api/voice/file":
                 clip_id=parse_qs(p.query).get("id",[""])[0]
                 with connect() as c:
@@ -314,20 +329,27 @@ class Handler(BaseHTTPRequestHandler):
                     checks=c.execute("SELECT * FROM check_items WHERE event_id=? ORDER BY updated DESC",(event,)).fetchall()
                     drills=c.execute("SELECT * FROM drill_notes WHERE event_id=? ORDER BY created DESC LIMIT 100",(event,)).fetchall()
                     alerts=c.execute("SELECT * FROM sos_alerts WHERE event_id=? ORDER BY created DESC LIMIT 100",(event,)).fetchall()
-                    return self.send_json(200,{"event":dict(e),"me":u["id"],"owner":e["lead_id"]==u["id"],"profile":{"name":u["name"],"phone":u["phone"],"contact_visible":bool(u["contact_visible"])},"members":[dict(r) for r in people],"tasks":[dict(r) for r in tasks],"reports":[dict(r) for r in reports],"locations":[dict(r) for r in locs],"checklist":[dict(r) for r in checks],"drills":[dict(r) for r in drills],"sos":[dict(r) for r in alerts],"server_time":now()})
+                    help_count=c.execute("SELECT COUNT(*) AS total FROM help_cases WHERE event_id=? AND expires>? AND status IN ('OPEN','ASSIGNED') AND (?=1 OR assignee=?)",(event,now(),int(e["lead_id"]==u["id"]),u["id"])).fetchone()["total"]
+                    return self.send_json(200,{"help_pending":help_count,"help_protected":bool(c.execute("SELECT 1 FROM help_portals WHERE event_id=?",(event,)).fetchone()),"event":dict(e),"me":u["id"],"owner":e["lead_id"]==u["id"],"profile":{"name":u["name"],"phone":u["phone"],"contact_visible":bool(u["contact_visible"])},"members":[dict(r) for r in people],"tasks":[dict(r) for r in tasks],"reports":[dict(r) for r in reports],"locations":[dict(r) for r in locs],"checklist":[dict(r) for r in checks],"drills":[dict(r) for r in drills],"sos":[dict(r) for r in alerts],"server_time":now()})
             raise ApiError(404,"Not found")
         except ApiError as e:self.send_json(e.status,{"error":e.message})
-        except Exception as e:print(type(e).__name__,e);self.send_json(500,{"error":"Server error"})
+        except Exception as e:print(type(e).__name__);self.send_json(500,{"error":"Server error"})
     def do_POST(self):
         p=urlparse(self.path).path
         try:
             data=self.read_json()
             with connect() as c:
+                if p.startswith("/api/help/"):return public_help.handle(self,c,p,data,{},"POST",sys.modules[__name__])
                 if p=="/api/register":
                     email=clean(data.get("email"),5,120,"email").lower();name=clean(data.get("name"),2,60,"name");pw=clean(data.get("password"),8,128,"password")
                     if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+",email):raise ApiError(400,"Check email")
                     inserted = c.execute("INSERT INTO users VALUES(?,?,?,?,?,?) ON CONFLICT(email) DO NOTHING",(uid(),email,password_hash(pw),name,"",0))
                     if inserted.rowcount != 1: raise ApiError(409,"This email is already registered. Please sign in instead.")
+                    organisation=str(data.get("organisation", "")).strip()
+                    if organisation:
+                        organisation=clean(organisation,2,80,"organisation name")
+                        user=c.execute("SELECT id FROM users WHERE email=?",(email,)).fetchone()
+                        c.execute("INSERT INTO organisation_profiles VALUES(?,?)",(user["id"],organisation))
                     return self.login(c,email,pw)
                 if p=="/api/login":return self.login(c,clean(data.get("email"),5,120,"email").lower(),clean(data.get("password"),8,128,"password"))
                 u=self.auth(c)
@@ -404,15 +426,21 @@ class Handler(BaseHTTPRequestHandler):
                     if not e:
                         join_attempt(u["id"],failed=True)
                         raise ApiError(404,"No event found for that invite code")
-                    join_attempt(u["id"],successful=True)
                     if e["archived"]: raise ApiError(409,"This event is archived")
                     already_joined=c.execute("SELECT 1 FROM members WHERE event_id=? AND user_id=?",(e["id"],u["id"])).fetchone()
                     if e["locked"] and not already_joined: raise ApiError(409,"Event joining is locked by its creator")
                     if not already_joined:
+                        pin=c.execute("SELECT pin_hash FROM event_join_pins WHERE event_id=?",(e["id"],)).fetchone()
+                        if pin:
+                            supplied=str(data.get("pin", ""))
+                            if not re.fullmatch(r"[0-9]{6}",supplied) or not password_ok(supplied,pin["pin_hash"]):
+                                join_attempt(u["id"],failed=True)
+                                raise ApiError(403,"Correct six-digit team joining PIN required")
                         count=c.execute("SELECT COUNT(*) AS total FROM members WHERE event_id=?",(e["id"],)).fetchone()["total"]
                         if count>=250:raise ApiError(409,"Pilot member limit reached")
-                        c.execute("INSERT INTO members VALUES(?,?,?,?,?)",(e["id"],u["id"],"Volunteer","Unassigned",now()))
+                        c.execute("INSERT INTO members VALUES(?,?,?,?,?)",(e["id"],u["id"],"Team member","Unassigned",now()))
                         audit(c,e["id"],u["id"],"member.joined",u["id"])
+                    join_attempt(u["id"],successful=True)
                     c.commit()
                     return self.saved_json(c,200,{"id":e["id"],"invite":e["invite"],"name":e["name"],"venue":e["venue"]})
                 # Private profile photo for event participants only; uploaded voluntarily.
@@ -473,6 +501,9 @@ class Handler(BaseHTTPRequestHandler):
                     c.execute("INSERT OR REPLACE INTO locations VALUES(?,?,?,?,?,?,?)",(event,u["id"],lat,lng,acc,captured,now()+300));audit(c,event,u["id"],"location.shared",u["id"],"5-minute opt-in location snapshot");return self.saved_json(c,200,{"expires":now()+300})
                 if p=="/api/location/remove":
                     c.execute("DELETE FROM locations WHERE event_id=? AND user_id=?",(event,u["id"]));audit(c,event,u["id"],"location.removed",u["id"]);return self.saved_json(c,200,{"ok":True})
+                # Once public help is configured, sensitive legacy settings require a fresh owner proof too.
+                if p in ("/api/event/update","/api/event/lock","/api/event/archive") and c.execute("SELECT 1 FROM help_portals WHERE event_id=?",(event,)).fetchone():
+                    public_help.owner(self,c,event,ApiError,owner_only)
                 if p=="/api/event/update":
                     owner_only(c,event,u["id"]);event_open(c,event)
                     name=clean(data.get("name"),2,80,"name");venue=clean(data.get("venue"),2,120,"venue")
@@ -537,7 +568,7 @@ class Handler(BaseHTTPRequestHandler):
                 raise ApiError(404,"Not found")
         except (ValueError,TypeError):self.send_json(400,{"error":"Check numeric values"})
         except ApiError as e:self.send_json(e.status,{"error":e.message})
-        except Exception as e:print(type(e).__name__,e);self.send_json(500,{"error":"Server error"})
+        except Exception as e:print(type(e).__name__);self.send_json(500,{"error":"Server error"})
     def login(self,c,email,pw):
         u=c.execute("SELECT * FROM users WHERE email=?",(email,)).fetchone()
         if not u or not password_ok(pw,u["password"]):raise ApiError(401,"Incorrect email or password. If you are new, create an account.")
@@ -547,5 +578,14 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__=="__main__":
     ap=argparse.ArgumentParser();ap.add_argument("--host",default="127.0.0.1");ap.add_argument("--port",type=int,default=8080);args=ap.parse_args();init()
-    print(f"MelaReady v0.7 server ({'Neon PostgreSQL' if DATABASE_URL else 'local SQLite'}): http://{args.host}:{args.port}", flush=True)
+    print(f"MelaReady v0.9.3 server ({'Neon PostgreSQL' if DATABASE_URL else 'local SQLite'}): http://{args.host}:{args.port}", flush=True)
+    # Periodic retention deletion while running, plus cleanup on public-help requests.
+    from threading import Thread
+    def retention_worker():
+        while True:
+            try:
+                with connect() as c:public_help.cleanup(c)
+            except Exception: print("Help retention sweep failed",flush=True)
+            time.sleep(60)
+    Thread(target=retention_worker,daemon=True).start()
     ThreadingHTTPServer((args.host,args.port),Handler).serve_forever()

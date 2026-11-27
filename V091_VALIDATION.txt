@@ -1,0 +1,8 @@
+MelaReady 0.9.1 validation
+23 Python unittest cases passed (local isolated SQLite; mocked SMS provider).
+Node syntax check: public_help.html, help_desk.html and index.html scripts passed.
+HTML duplicate ID check: passed for all three pages.
+Browser: attempted Chromium smoke test, local navigation blocked by administrator policy; full UI flow not verified.
+Android: source changed; SDK/Gradle dependencies unavailable here, APK not built.
+Render/Neon: not deployed or migrated here; real SMS and background push unverified/pending.
+Detailed family/found-person fields: synthetic training only; no public case search.

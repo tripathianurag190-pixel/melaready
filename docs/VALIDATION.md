@@ -1,45 +1,44 @@
-# Validation — MelaReady 0.3.0 source handoff
+# Validation — MelaReady 0.2.0 source handoff
 
-Recorded 27 October 2026.
+The v0.1 Android baseline was previously built and checked. For v0.2, the bundled Python server integration tests pass in the creation environment. The Android Gradle tasks could not be rerun there because the Gradle 8.13 distribution was absent and network policy blocked the official download. Open the project in Android Studio with JDK 17 and run the commands below before treating v0.2 as a verified APK. This ZIP intentionally contains source rather than a falsely labelled tested APK.
 
-## Current automated evidence
+V0.2 device checks must cover Help Now intents, five-tab navigation, all 18 learning questions, two-account event joining, tasks/reports, and explicit five-minute location sharing on two phones.
 
-- Python server: 4 real HTTP integration tests pass.
-- Covered: two-account invite joining, shared task acknowledgement, expiring/removable location, private contact visibility, voice-clip metadata and expired-invite rejection.
-- `server.py` and `test_server.py` pass Python compilation.
-- Shared-workspace JavaScript passes Node syntax checking.
-- Android manifest XML, source inventory and package archive structure pass static checks.
+Recorded 27 October 2026. This is a compiled local Android prototype, not an operational event system.
 
-## Android build status
+## Completed checks
 
-The v0.1 Android baseline previously passed assemble, five domain tests and lint, and the user confirmed that baseline app worked. The v0.3 Android build was not compiled in this creation environment because the Gradle 8.13 distribution was absent and network policy blocked its official download. Open v0.3 in Android Studio with JDK 17 and run:
+| Check | Result |
+|---|---|
+| `:app:assembleDebug` | PASS; signed debug APK generated |
+| `:app:testDebugUnitTest` | PASS; 5 tests, 0 failures, 0 errors, 0 skipped |
+| `:app:lintDebug` | PASS; 0 errors, 4 warnings |
+| `apksigner verify --verbose` | PASS; APK Signature Scheme v2 verified |
+| APK manifest inspection | Package, version, SDK levels and permission set verified |
+| Source/design review | Local/simulated features and unavailable live services are explicitly labelled |
+| Design board | Rendered in Chromium and visually inspected; Hindi font loaded |
 
-```text
-gradlew.bat :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
-```
+The five domain tests cover invalid attendance, mandatory event fields, ordered incident transitions, exact training completion, and an explicitly fictional sample with no claimed approvals. They do not exercise Android UI, permissions, the Keystore or device lifecycle.
 
-Do not describe v0.3 as a verified APK until these tasks and the device checklist pass.
+Lint warnings: one newer lifecycle dependency suggestion and three optional Kotlin extension-style suggestions. The tested dependency version is pinned. Compiler warnings concern legacy Android location callback compatibility and a Material icon migration; no compile errors occurred.
 
-## Configuration
+## Artifact metadata
 
 - Package: `com.tripathitechnologies.melaready`
-- Version: `0.3.0` / code `3`
-- Minimum SDK 26; compile and target SDK 36
-- Gradle 8.13, AGP 8.13.2, Kotlin 2.2.21, JDK 17
-- Permissions: internet, coarse/fine location and microphone. No contacts, camera, broad storage or background-location permission.
-- Profile photo uses Android's system document picker rather than storage permission.
+- Version: `0.2.0` / code `2`
+- Minimum SDK: `26`; target and compile SDK: `36`
+- Build Tools: `36.0.0`; Gradle: `8.13`; AGP: `8.13.2`; Kotlin: `2.2.21`; JDK: `17`
+- Permissions: coarse and fine location, plus AndroidX's generated app-scoped non-exported receiver permission.
+- No Internet, microphone or background-location permission.
+- APK is debuggable and signed with a development certificate. It is intended for a local trial, not publication.
 
-## Device checks still required
+## Not executed or established
 
-- Install/launch, five-tab navigation, Hindi/English, rotation, large text and accessibility.
-- Permission denied/allowed/revoked behaviour for location and microphone.
-- Two phones: persistent login, event create/join, role assignment, task and report loops.
-- Profile photo selection and contact opt-in privacy.
-- Fresh location share, five-minute expiry and manual removal visible on the other phone.
-- Short voice recording, auto-stop, upload, playback, microphone release and app backgrounding.
-- Server unavailable/restart/reconnect, form retention and duplicate submission behaviour.
-- Encrypted local-workspace persistence and corruption handling.
+- No emulator or physical Android phone was attached. Installation, first launch, native screen rendering and navigation remain unverified on-device.
+- GPS runtime behaviour, permission-denial cases, rotation, font scaling, screen-reader usability and encrypted persistence round-trip require device tests.
+- The PNG/HTML board is a design reference; it is not proof of native UI rendering.
+- No two-device connection, backend, live voice, alerts or load test exists in this milestone.
+- The draft communication exercise has not been reviewed by a qualified trainer.
+- No real venue, government authority, identity provider or mass gathering is integrated or endorsed.
 
-## Limits
-
-The bundled server is for a trusted local hackathon trial. Server SQLite data and voice blobs are not encrypted at rest. There is no verified email, password recovery, account deletion, production HTTPS, push-notification service, backup/restore, moderation, monitoring or load test. MelaReady is not connected to government dispatch, and no real venue or authority endorses it.
+Use `MANUAL_DEVICE_CHECKS.md` to record the next validation run. Claims should remain limited to the checks above.

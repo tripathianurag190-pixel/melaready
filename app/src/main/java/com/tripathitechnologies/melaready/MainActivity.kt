@@ -5,11 +5,9 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
-import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.webkit.ValueCallback
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -27,31 +25,15 @@ class MainActivity : ComponentActivity() {
     private var geo by mutableStateOf<GeoFix?>(null)
     private var locating by mutableStateOf(false)
     private var locationMessage by mutableStateOf<String?>(null)
-    private var microphoneGranted by mutableStateOf(false)
-    private var fileCallback: ValueCallback<Array<Uri>>? = null
     private val handler = Handler(Looper.getMainLooper())
     private var listener: LocationListener? = null
     private val timeout = Runnable { finishLocation(null, message("No fix received. Check location settings and try outdoors.", "लोकेशन नहीं मिली। सेटिंग जाँचें और खुले स्थान में दोबारा कोशिश करें।")) }
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         if (result.values.any { it }) requestFix() else locationMessage = message("Location permission was not granted. You can still use the other tools.", "लोकेशन की अनुमति नहीं मिली। बाकी सुविधाएँ उपलब्ध हैं।")
     }
-    private val microphonePermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-        microphoneGranted = it
-    }
-    private val profilePhotoPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        fileCallback?.onReceiveValue(uri?.let { arrayOf(it) }); fileCallback = null
-    }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState); enableEdgeToEdge()
-        microphoneGranted = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-        setContent { MelaApp(model, geo, locating, locationMessage, microphoneGranted, ::requestFix, { geo = null; locationMessage = null }, ::requestMicrophone, ::pickProfilePhoto) }
-    }
-    private fun requestMicrophone() {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) microphoneGranted = true
-        else microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
-    }
-    private fun pickProfilePhoto(callback: ValueCallback<Array<Uri>>) {
-        fileCallback?.onReceiveValue(null); fileCallback = callback; profilePhotoPicker.launch(arrayOf("image/jpeg"))
+        setContent { MelaApp(model, geo, locating, locationMessage, ::requestFix, { geo = null; locationMessage = null }) }
     }
     private fun message(en: String, hi: String) = if (model.workspace.hindi) hi else en
     private fun requestFix() {
@@ -84,5 +66,5 @@ class MainActivity : ComponentActivity() {
         if (error != null) locationMessage = error
     }
     override fun onStop() { finishLocation(null, null); super.onStop() }
-    override fun onDestroy() { fileCallback?.onReceiveValue(null); fileCallback = null; finishLocation(null, null); super.onDestroy() }
+    override fun onDestroy() { finishLocation(null, null); super.onDestroy() }
 }

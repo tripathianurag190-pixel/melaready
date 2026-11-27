@@ -1,0 +1,5 @@
+MelaReady 0.9.2
+24 Python unittest tests PASS (isolated SQLite; mock SMS).
+HTML duplicate IDs and JavaScript syntax PASS.
+Browser click-through, Android build, live Render/Neon not verified.
+Demo only: no real visitor or missing-child records; no SMS; private browser recovery, not phone ownership verification.

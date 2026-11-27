@@ -41,7 +41,6 @@ class LocalStore(context: Context) {
     fun clear() { check(prefs.edit().clear().commit()) { "Local clear failed" } }
     private fun encode(w: Workspace) = JSONObject().apply {
         put("version", 2); put("hindi", w.hindi)
-        put("gatewayCompleted", w.gatewayCompleted); put("serverUrl", w.serverUrl)
         w.event?.let { e -> put("event", JSONObject().put("name", e.name).put("venue", e.venue).put("attendance", e.attendance).put("sample", e.sample)) }
         put("members", JSONArray().apply { w.members.forEach { put(JSONObject().put("id", it.id).put("name", it.name).put("role", it.role).put("zone", it.zone)) } })
         put("answers", JSONArray(w.answers)); put("checks", JSONArray(w.checks.toList()))
@@ -57,8 +56,6 @@ class LocalStore(context: Context) {
             (0 until members.length()).map { i -> members.getJSONObject(i).let { Member(it.getString("id"), it.getString("name"), it.getString("role"), it.getString("zone")) } },
             (0 until answers.length()).map { answers.getInt(it) }, (0 until checks.length()).map { checks.getInt(it) }.toSet(),
             (0 until incidents.length()).map { i -> incidents.getJSONObject(i).let { Incident(it.getString("id"), it.getString("note"), it.getString("zone"), it.getLong("created"), IncidentStatus.valueOf(it.getString("status"))) } }, j.optBoolean("hindi"),
-            j.optJSONObject("learning")?.let { o -> o.keys().asSequence().associateWith { o.getInt(it) } } ?: emptyMap(),
-            j.optBoolean("gatewayCompleted", false),
-            j.optString("serverUrl", "http://10.0.2.2:8080"))
+            j.optJSONObject("learning")?.let { o -> o.keys().asSequence().associateWith { o.getInt(it) } } ?: emptyMap())
     }
 }

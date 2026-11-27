@@ -20,7 +20,7 @@ Primary intended hackathon fit: disaster preparedness/mitigation and mass gather
 | Map | Understand place and location limits | Fictional sketch plus separate device snapshot |
 | Drill log | Follow a reported observation | Local simulated state transitions |
 | Checklist | Prepare with sources | Local checks, official external portals |
-| Voice | Short joined-team clips in connected mode | Requires login, microphone consent and the bundled server |
+| Voice | Show the next milestone honestly | Disabled, not connected |
 
 ## Visual rules
 

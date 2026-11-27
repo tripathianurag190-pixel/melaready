@@ -1,0 +1,6 @@
+MelaReady 0.9 — validation
+Python HTTP integration: 20/20 tests pass on isolated local SQLite (16 legacy, 4 new).
+Python syntax: pass. JavaScript syntax: pass for all three web pages.
+Real SMS: not tested; provider path mocked. Cloud deployment and Neon migration: not performed.
+Full browser interaction: blocked by runner localhost navigation policy. Android build: not performed (SDK unavailable).
+Demo QR mode: synthetic contact and demo verification code only. Not real SMS or production identity verification.

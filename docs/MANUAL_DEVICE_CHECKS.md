@@ -15,12 +15,7 @@ These are not recorded as passed. The build environment has no Android emulator 
 - [ ] Put the app in the background during a location request; ensure updates stop.
 - [ ] Clear a location snapshot; confirm it does not persist after process death.
 - [ ] Test English/Hindi, 200% font size, narrow screens, screen reader labels and system bars.
-- [ ] Confirm microphone permission appears only after tapping the shared-team microphone control.
-- [ ] Record a short voice clip; verify auto-stop, upload and playback on the second joined phone.
-- [ ] Deny/revoke microphone permission; confirm the app explains the unavailable state and does not pretend to share audio.
-- [ ] Create two accounts, join by the 24-hour invite, restart both apps and verify login/session behaviour.
-- [ ] Verify private phone is hidden, opt-in phone is visible, and profile photo picker asks for no broad storage permission.
-- [ ] Share a fresh location explicitly; confirm age/accuracy, five-minute expiry and manual removal on phone 2.
+- [ ] Confirm the voice control is disabled and no microphone prompt or recording occurs.
 - [ ] Open external official links; verify the browser opens to the intended official site.
 - [ ] Cancel and confirm data deletion; verify only the app's local workspace is affected.
 - [ ] Inspect app-private preferences on a debug test device to confirm ciphertext, not readable roster text.

@@ -1,7 +1,19 @@
-Continue MelaReady v0.3 only after reading README.md, START_V3_HINGLISH.md and docs/VALIDATION.md. Preserve the spacious Compose UI and the distinction between local practice, shared team coordination and official emergency services.
+Continue this existing Kotlin/Jetpack Compose MelaReady project. First inspect README.md, AppState.kt, domain/Models.kt, LocalStore.kt, MainActivity.kt and docs/VALIDATION.md. Preserve the spacious ivory/teal interface, empty first launch, Hindi toggle and explicit fictional sample.
 
-First run the Android build, unit tests and lint with JDK 17. Fix compilation or lifecycle problems without upgrading dependencies unnecessarily. Then perform the two-phone checklist and record real results.
+Milestone 2: make ONE event's incident workflow actually work between two authenticated phones.
 
-For a production-oriented v0.4, replace cleartext LAN transport with HTTPS hosting; add verified email/recovery and account/data deletion; define retention and moderation; encrypt or otherwise protect server storage; add backups, monitoring and load tests. Replace short voice clips with a reviewed real-time voice provider only if it can issue short-lived event-scoped tokens from the authenticated backend. Never embed service secrets in the APK.
+Before implementation, state the selected backend, its configuration steps and costs/quota assumptions. Do not enable paid services automatically. Keep credentials out of source. Make any missing configuration visible as Not connected rather than fake success.
 
-Do not add contacts, camera, broad storage, background location or notification permission without a working user-facing feature that requires it. Do not claim automatic dispatch, safe-route verification, government affiliation, offline radio or lakh-user scale.
+Requirements:
+1. Add authentication, event creation, lead/member roles and expiring invitations. Enforce event membership and role permissions on the server; client-side hiding is not authorization.
+2. Separate local practice mode from live mode. Never send existing fictional sample records to a live backend automatically.
+3. Create event-scoped incidents with stable IDs, createdBy, timestamps and status. Use idempotent writes, server validation and an audit trail. Validate every transition; acknowledged, assigned and resolved must correspond to real authorized actions.
+4. Show Pending, Sent, Received and Failed where those states are actually known. A queued offline write is not delivered. Recover cleanly after reconnect. No emergency-dispatch claims.
+5. Add targeted tests for unauthenticated access, other-event access, role violations, duplicate submissions and reconnect. Test the full loop on two real phones.
+6. Document setup, security rules, cleanup and observed test results. Preserve the local encrypted practice workspace and clear data controls.
+
+Then Milestone 3: one event push-to-talk channel with a suitable voice SDK. Obtain short-lived room tokens only from an authenticated server; never put a signing secret in the Android app. Implement mic permission, press/release speaking control, interrupted-touch cleanup, connection/mute indicators and clear unavailable states. Test mobile data, Wi-Fi, reconnect and app background behaviour on two phones. Do not claim internet-free radio, unlimited range or production resilience.
+
+Location sharing is a later explicit opt-in feature: expiry, freshness, accuracy, user-visible stop sharing and least-privilege event roles. Device identity/photo/roster entries are not government identity verification. Do not add mandatory Aadhaar or collect identity documents for this prototype.
+
+Do not implement a giant feature list in one pass. Complete, test and demonstrate each milestone before expanding it. No lakh-user scalability claims without load tests and operational review.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f7f6f0">
-<title>MelaReady v0.7 · Event Coordination</title>
+<title>MelaReady v0.8.1 · Organized Event Workspace</title>
 <style>
   :root {color-scheme:light;--ink:#153d35;--teal:#356e60;--muted:#5c6d64;--paper:#f7f6f0;--line:#dce3da;--mint:#eaf0e6;--red:#a12f20}
   *{box-sizing:border-box}
@@ -38,6 +38,34 @@
   .event-btn{text-align:left;margin:6px 0;font-weight:650}.text-strong{font-weight:750}
   .copy-input{position:absolute;left:-9999px;opacity:0}
   @media (max-width:450px){main{padding:14px 12px 28px}.card{padding:18px;border-radius:19px}h2{font-size:25px}}
+
+  /* v0.8.1 focused event workspace — original forms and API calls are unchanged */
+  .event-hero{border-top:5px solid var(--teal);padding:15px 18px}
+  .event-hero h2{font-size:23px;margin:7px 0}
+  .event-hero .invite-panel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px;text-align:left;margin:10px 0;padding:11px 13px}
+  .event-hero .invite-panel .help-text{grid-column:1/-1;margin:0}
+  .event-hero .invite-code{font-size:26px;margin:0;letter-spacing:.11em}
+  .event-hero .invite-panel button{width:auto;min-height:42px;padding:8px 13px;font-size:13px}
+  .workspace-nav{position:sticky;top:0;z-index:4;display:flex;gap:7px;overflow-x:auto;scrollbar-width:thin;background:rgba(247,246,240,.97);border-bottom:1px solid var(--line);padding:11px 0;backdrop-filter:blur(9px)}
+  .workspace-nav button{flex:0 0 auto;width:auto;min-height:42px;white-space:nowrap;padding:9px 14px;border-radius:22px;font-size:13px;background:#edf1e9;color:var(--ink);border:1px solid #dce4d9}
+  .workspace-nav button[aria-current="page"]{background:#205e4a;color:white;border-color:#205e4a}
+  .workspace-nav button.danger-tab[aria-current="page"]{background:#a43c31;color:white;border-color:#a43c31}
+  .overview-head{background:#173f36;color:#fff;border:0}
+  .overview-head h2,.overview-head small{color:#fff}
+  .event-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+  .event-stat{background:#eaf0e6;border-radius:15px;padding:15px 9px;text-align:center}
+  .event-stat strong{display:block;font-size:26px;line-height:1.3;color:#173f36}
+  .event-stat small{display:block;font-size:11px}
+  .workspace-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:15px}
+  .workspace-links button{min-height:92px;text-align:left;background:#f0f5ee;color:#153d35;border:1px solid #d8e4d9;border-radius:17px;padding:13px}
+  .workspace-links button b{display:block;font-size:15px}
+  .workspace-links button small{display:block;margin-top:4px}
+  .workspace-links .sos-link{background:#ffede8;border-color:#efc6bb;color:#942e25}
+  .workspace-panel-title{margin-bottom:3px}.workspace-panel-desc{margin:0 0 14px;font-size:13px;color:var(--muted)}
+  @media(min-width:950px){main{max-width:910px}.workspace-nav{justify-content:center}}
+  @media(max-width:450px){.event-stats{gap:6px}.event-stat{padding:11px 4px}.event-stat strong{font-size:22px}.workspace-links{gap:8px}.workspace-links button{padding:11px}}
+
+.role-home{display:grid;gap:15px;margin:20px 0}.role-home a{display:block;text-decoration:none;border-radius:22px;padding:24px;border:1px solid #dce7e0;background:#fff;color:#173f36;box-shadow:0 12px 30px #153b2810}.role-home a:first-child{background:#174c3a;color:#fff}.role-home a:nth-child(2){background:#e5edf9;color:#254f85}.role-home a strong{display:block;font-size:24px;margin:6px 0}.role-home a span{font-size:14px;opacity:.9}.role-home a:active{transform:scale(.98)}.role-home a:hover{filter:brightness(.96)}body[data-role=staff]{--accent:#254f85;background:#eef3fa}body[data-role=staff] header h1,body[data-role=staff] .role-chip{color:#254f85}body[data-role=staff] #app .event-hero{background:#254f85;color:white}.role-back{display:inline-block;margin:12px 0;color:inherit}.role-chip{font-size:12px;font-weight:750;letter-spacing:.08em}.role-home[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -48,11 +76,11 @@
     <p class="muted">Shared Live Team Workspace · कनेक्टेड लाइव टीम</p>
   </header>
   <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
-  <section id="auth" class="card">
+  <section id="roleHome" class="role-home" hidden><a href="/?role=authority"><span>01 · ORGANISATION / आयोजन</span><strong>Event Authority</strong><span>Create and manage events, team access and public requests. →</span></a><a href="/?role=staff"><span>02 · TEAM / टीम</span><strong>Team Member</strong><span>Sign in and join with your private invite code. →</span></a><a href="/visitor"><span>03 · VISITOR / आगंतुक</span><strong>Public Assistance</strong><span>Open your event's public QR link. No staff account required. →</span></a></section><a class="role-back" id="roleBack" href="/" hidden>← Choose another role / भूमिका बदलें</a><div id="roleChip" class="role-chip"></div><section id="auth" class="card">
     <h2>Sign in / साइन इन</h2>
     <p class="muted">Sign in to create an event or join an existing team. Both devices must connect to the same server.</p>
     <label for="name">Name (for new accounts)</label><input id="name" autocomplete="name" maxlength="60" placeholder="Your name">
-    <label for="email">Email</label><input id="email" type="email" autocomplete="email" maxlength="120" placeholder="you@example.com">
+    <div id="orgField" hidden><label for="organisation">Organisation name (new authority account)</label><input id="organisation" maxlength="80" placeholder="Organisation / institution"></div><label for="email">Email</label><input id="email" type="email" autocomplete="email" maxlength="120" placeholder="you@example.com">
     <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" placeholder="At least 8 characters" minlength="8">
     <div class="row" style="margin-top:16px">
       <button id="loginBtn" type="button" onclick="auth('login')">Sign in</button>
@@ -67,7 +95,7 @@
     </div>
     <div id="eventGate" class="card">
       <h2>Event Setup · कार्यक्रम</h2>
-      <p class="muted">Create a new connected event · नया कार्यक्रम बनाएँ</p>
+      <div id="authoritySetup"><p class="muted">Create a new connected event · नया कार्यक्रम बनाएँ</p>
       <label for="eventName">Event name / कार्यक्रम का नाम</label>
       <input id="eventName" maxlength="80" placeholder="Example: Ambala safety drill">
       <label for="venue">Venue / जगह</label>
@@ -85,16 +113,16 @@
         </div>
         <p class="help-text">Share this code with other registered members to join your event.</p>
       </div>
-      <hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
+      </div><div id="staffSetup"><hr style="border:0;border-top:1px solid var(--line);margin:22px 0">
       <h3>Join with event code · कोड से जुड़ें</h3>
       <label for="invite">Six-character invite code</label>
       <input id="invite" placeholder="ABC123" maxlength="6" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;font-family:monospace;font-size:19px;letter-spacing:.08em">
-      <button id="joinEventBtn" onclick="window.joinEvent()" style="margin-top:12px">Join event · जुड़ें</button>
-      <h3 style="margin-top:24px">Your existing events</h3>
+      <label for="joinPin">Team joining PIN (only if enabled by authority)</label><input id="joinPin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Optional six-digit PIN"><button id="joinEventBtn" onclick="window.joinEvent()" style="margin-top:12px">Join event · जुड़ें</button>
+      </div><h3 style="margin-top:24px">Your existing events</h3>
       <div id="events"><p class="muted">Loading your events…</p></div>
     </div>
     <div id="workspace" hidden>
-      <div class="card">
+      <div class="card event-hero">
         <span class="tag" id="eventTag"></span><h2 id="eventTitle" style="margin-top:12px"></h2>
         <p class="muted" id="eventMeta"></p>
         <div class="invite-panel">
@@ -103,11 +131,44 @@
           <button class="alt" onclick="copyCode('workspaceInvite')">Copy invite code</button>
         </div>
         <button class="minor" onclick="chooseEvent('')">Switch / join another event</button>
+        <button type="button" class="alt" id="helpDeskBtn" data-en="Public Help Desk" data-hi="जन सहायता केंद्र" onclick="window.location.href='/help-desk?event='+encodeURIComponent(eventId)">Public Help Desk</button>
+        <p id="helpDeskCount" class="help-text" role="status" hidden></p>
       </div>
-      <div class="card"><h2 data-en="Members" data-hi="सदस्य">Members</h2><div id="members"></div><div class="owner-only" data-owner><h3 data-en="Creator: assign role and zone" data-hi="आयोजक: भूमिका और क्षेत्र दें">Creator: assign role and zone</h3><select id="assignMember"></select><div class="row"><input id="role" placeholder="Role"><input id="zone" placeholder="Zone"></div><button onclick="assign()" style="margin-top:12px" data-en="Save assignment" data-hi="जिम्मेदारी सेव करें">Save assignment</button></div></div>
-      <div class="card"><h2 data-en="Tasks" data-hi="कार्य">Tasks</h2><div data-owner class="owner-only"><input id="taskTitle" placeholder="Task to complete"><select id="taskAssignee"></select><button onclick="addTask()" style="margin-top:12px">Assign task</button></div><div id="tasks"></div></div>
-      <div class="card"><h2>Reports</h2><textarea id="reportText" placeholder="What was observed? Include facts."></textarea><input id="reportZone" placeholder="Zone / landmark"><button onclick="addReport()" style="margin-top:12px">Save report</button><div id="reports"></div></div>
-      <div class="card" id="sosCard">
+
+      <nav class="workspace-nav" aria-label="Event sections" id="workspaceSections">
+        <button type="button" data-view="overview" data-en="Overview" data-hi="सारांश" onclick="setWorkspaceView('overview')">Overview</button>
+        <button type="button" data-view="team" data-en="Team" data-hi="सदस्य" onclick="setWorkspaceView('team')">Team</button>
+        <button type="button" data-view="tasks" data-en="Tasks" data-hi="कार्य" onclick="setWorkspaceView('tasks')">Tasks</button>
+        <button type="button" data-view="reports" data-en="Reports" data-hi="रिपोर्ट" onclick="setWorkspaceView('reports')">Reports</button>
+        <button type="button" data-view="preparation" data-en="Preparation" data-hi="तैयारी" onclick="setWorkspaceView('preparation')">Preparation</button>
+        <button type="button" class="danger-tab" data-view="sos" data-en="SOS" data-hi="SOS" onclick="setWorkspaceView('sos')">SOS</button>
+        <button type="button" data-view="voice" data-en="Voice" data-hi="आवाज़" onclick="setWorkspaceView('voice')">Voice</button>
+        <button type="button" data-view="location" data-en="Location" data-hi="लोकेशन" onclick="setWorkspaceView('location')">Location</button>
+        <button type="button" data-view="history" data-en="History" data-hi="इतिहास" onclick="setWorkspaceView('history')">History</button>
+        <button type="button" data-view="settings" data-en="Settings" data-hi="सेटिंग" onclick="setWorkspaceView('settings')">Settings</button>
+        <button type="button" data-view="profile" data-en="Profile" data-hi="प्रोफ़ाइल" onclick="setWorkspaceView('profile')">Profile</button>
+      </nav>
+      <div class="card" data-event-panel="overview" id="workspaceOverview">
+        <span class="tag" data-en="EVENT DASHBOARD" data-hi="कार्यक्रम डैशबोर्ड">EVENT DASHBOARD</span>
+        <h2 style="margin-top:10px" data-en="Your team at a glance" data-hi="आपकी टीम एक नज़र में">Your team at a glance</h2>
+        <p class="workspace-panel-desc" data-en="Choose an activity below. All existing event tools are organised into their own sections." data-hi="नीचे अपना कार्य चुनें। कार्यक्रम के सभी साधन अलग-अलग भागों में व्यवस्थित हैं।">Choose an activity below. All existing event tools are organised into their own sections.</p>
+        <div class="event-stats"><div class="event-stat"><strong id="statMembers">0</strong><small data-en="Members" data-hi="सदस्य">Members</small></div><div class="event-stat"><strong id="statTasks">0</strong><small data-en="Open tasks" data-hi="बाकी कार्य">Open tasks</small></div><div class="event-stat"><strong id="statSos">0</strong><small data-en="SOS alerts" data-hi="SOS सूचना">SOS alerts</small></div></div>
+        <div class="workspace-links">
+          <button type="button" class="sos-link" onclick="setWorkspaceView('sos')"><b data-en="⚠ SOS & alerts" data-hi="⚠ SOS और सूचना">⚠ SOS & alerts</b><small data-en="View team safety updates" data-hi="सुरक्षा सूचना देखें">View team safety updates</small></button>
+          <button type="button" onclick="setWorkspaceView('tasks')"><b data-en="☷ Tasks" data-hi="☷ कार्य">☷ Tasks</b><small data-en="Assignments and progress" data-hi="जिम्मेदारी और प्रगति">Assignments and progress</small></button>
+          <button type="button" onclick="setWorkspaceView('team')"><b data-en="♙ Team" data-hi="♙ सदस्य">♙ Team</b><small data-en="Members, roles and zones" data-hi="सदस्य, भूमिकाएँ और क्षेत्र">Members, roles and zones</small></button>
+          <button type="button" onclick="setWorkspaceView('reports')"><b data-en="▤ Reports" data-hi="▤ रिपोर्ट">▤ Reports</b><small data-en="Incidents and follow-up" data-hi="घटनाएँ और जानकारी">Incidents and follow-up</small></button>
+          <button type="button" onclick="setWorkspaceView('preparation')"><b data-en="✓ Preparation" data-hi="✓ तैयारी">✓ Preparation</b><small data-en="Checklist and drill log" data-hi="तैयारी सूची और अभ्यास">Checklist and drill log</small></button>
+          <button type="button" onclick="setWorkspaceView('voice')"><b data-en="♫ Voice clips" data-hi="♫ आवाज़ संदेश">♫ Voice clips</b><small data-en="Record, send and listen" data-hi="रिकॉर्ड करें, भेजें और सुनें">Record, send and listen</small></button>
+          <button type="button" onclick="setWorkspaceView('location')"><b data-en="◎ Location" data-hi="◎ लोकेशन">◎ Location</b><small data-en="Voluntary 5-minute sharing" data-hi="सहमति से 5 मिनट साझा करें">Voluntary 5-minute sharing</small></button>
+          <button type="button" onclick="setWorkspaceView('history')"><b data-en="◷ Activity history" data-hi="◷ गतिविधि इतिहास">◷ Activity history</b><small data-en="Dated actions and updates" data-hi="समय सहित गतिविधियाँ">Dated actions and updates</small></button>
+        </div>
+        <p class="hint" style="margin-top:16px" data-en="Changes sync through your connected Render/Neon server. SOS here does not contact emergency services." data-hi="बदलाव Render/Neon सर्वर से जुड़ते हैं। यहाँ SOS आपात सेवाओं से संपर्क नहीं करता।">Changes sync through your connected Render/Neon server. SOS here does not contact emergency services.</p>
+      </div>
+      <div class="card" data-event-panel="team"><h2 data-en="Members" data-hi="सदस्य">Members</h2><div id="members"></div><div class="owner-only" data-owner><h3 data-en="Creator: assign role and zone" data-hi="आयोजक: भूमिका और क्षेत्र दें">Creator: assign role and zone</h3><select id="assignMember"></select><div class="row"><input id="role" placeholder="Role"><input id="zone" placeholder="Zone"></div><button onclick="assign()" style="margin-top:12px" data-en="Save assignment" data-hi="जिम्मेदारी सेव करें">Save assignment</button></div></div>
+      <div class="card" data-event-panel="tasks"><h2 data-en="Tasks" data-hi="कार्य">Tasks</h2><div data-owner class="owner-only"><input id="taskTitle" placeholder="Task to complete"><select id="taskAssignee"></select><button onclick="addTask()" style="margin-top:12px">Assign task</button></div><div id="tasks"></div></div>
+      <div class="card" data-event-panel="reports"><h2>Reports</h2><textarea id="reportText" placeholder="What was observed? Include facts."></textarea><input id="reportZone" placeholder="Zone / landmark"><button onclick="addReport()" style="margin-top:12px">Save report</button><div id="reports"></div></div>
+      <div class="card" id="sosCard" data-event-panel="sos">
         <h2 data-en="SOS · Event coordination" data-hi="एसओएस · आयोजन समन्वय">SOS · Event coordination</h2>
         <div class="notice error"><b>In-app coordination only / केवल टीम के लिए</b>: This does NOT contact police, ambulance or emergency services. For immediate danger, contact local emergency services directly (India: 112). Never rely only on this demo.</div>
         <label for="sosSummary" data-en="What help is needed?" data-hi="किस सहायता की ज़रूरत है?">What help is needed?</label><textarea id="sosSummary" maxlength="240" placeholder="Describe the situation clearly"></textarea>
@@ -116,7 +177,7 @@
         <p class="hint">Sending adds a dated entry for all joined members. Only the creator acknowledges or resolves it; the sender can cancel their own.</p>
         <div id="sosList"></div>
       </div>
-      <div class="card" id="readinessCard">
+      <div class="card" id="readinessCard" data-event-panel="preparation">
         <h2 data-en="Shared preparation checklist" data-hi="साझा तैयारी सूची">Shared preparation checklist</h2>
         <p class="muted">Creator maintains the checklist; everyone can review the status and dates.</p>
         <div class="owner-only" data-owner><input id="checkText" maxlength="160" placeholder="e.g. Verify exit route with venue authorities"><button onclick="addCheck()">Add checklist item</button></div><div id="checkList"></div>
@@ -124,7 +185,7 @@
         <div class="owner-only" data-owner><textarea id="drillDescription" maxlength="240" placeholder="Practice observation or drill notes"></textarea><input id="drillZone" maxlength="100" placeholder="Practice zone"><button onclick="addDrill()">Save dated drill note</button></div><div id="drillList"></div>
         <p class="hint">Offline practice is still available in the Android app and stays on that device. Shared checklist/drills need an online connection.</p>
       </div>
-      <div class="card" id="ownerCard" data-owner>
+      <div class="card" id="ownerCard" data-owner data-event-panel="settings">
         <h2 data-en="Creator controls" data-hi="आयोजक नियंत्रण">Creator controls</h2>
         <p class="muted">Only the account that created this event may edit its name, venue, joining and archival status.</p>
         <label for="editEventName">Event name</label><input id="editEventName" maxlength="80">
@@ -136,12 +197,12 @@
         <select id="inspectMember"></select><button class="alt" onclick="inspectMember()">Show activity, tasks and voice clips</button>
         <div id="memberOverview"></div>
       </div>
-      <div class="card" id="timelineCard">
+      <div class="card" id="timelineCard" data-event-panel="history">
         <h2 data-en="Event activity timeline" data-hi="आयोजन गतिविधि इतिहास">Event activity timeline</h2>
         <p class="hint">Server-recorded date/time for actions inside the event. All event members can read this history.</p>
         <button class="alt" onclick="loadActivity()">Refresh history</button><div id="activityList"></div>
       </div>
-      <div class="card" id="voiceCard">
+      <div class="card" id="voiceCard" data-event-panel="voice">
         <h2>Team Voice Clips · टीम की आवाज़</h2>
         <p class="muted">Record up to 30 seconds. Clips are saved in your event and only joined members can play them. This is an in-app tool, not a background emergency alert.</p>
         <div class="row"><button id="voiceRecord" onclick="startVoice()">Record clip · रिकॉर्ड करें</button><button id="voiceStop" class="alt" onclick="stopVoice()" disabled>Stop & send · भेजें</button><button class="minor" onclick="loadVoice()">Refresh clips</button></div>
@@ -149,8 +210,8 @@
         <div id="soundHint" class="help-text">If your device is silent or vibrating, check media volume before playback. Do Not Disturb can still suppress notifications.</div>
         <div id="voiceClips"></div>
       </div>
-      <div class="card"><h2 data-en="Team location map" data-hi="टीम की लोकेशन नक्शा">Team location map</h2><p class="muted">Only explicit sharing. Snapshots expire after 5 minutes; no background tracking. Approximate readings may be inaccurate.</p><div class="row"><button onclick="shareLocation()">Share my location (5 min)</button><button class="alt" onclick="removeLocation()">Remove mine</button></div><div id="mapCanvas" class="geo-map" role="img" aria-label="Approximate current opt-in team locations"></div><div id="locations"></div></div>
-      <div class="card" id="profileCard"><h2 data-en="My profile and visibility" data-hi="मेरी प्रोफ़ाइल और गोपनीयता">My profile and visibility</h2>
+      <div class="card" data-event-panel="location"><h2 data-en="Team location map" data-hi="टीम की लोकेशन नक्शा">Team location map</h2><p class="muted">Only explicit sharing. Snapshots expire after 5 minutes; no background tracking. Approximate readings may be inaccurate.</p><div class="row"><button onclick="shareLocation()">Share my location (5 min)</button><button class="alt" onclick="removeLocation()">Remove mine</button></div><div id="mapCanvas" class="geo-map" role="img" aria-label="Approximate current opt-in team locations"></div><div id="locations"></div></div>
+      <div class="card" id="profileCard" data-event-panel="profile"><h2 data-en="My profile and visibility" data-hi="मेरी प्रोफ़ाइल और गोपनीयता">My profile and visibility</h2>
         <label for="profilePhone">Phone (optional)</label><input id="profilePhone" autocomplete="tel" placeholder="Optional phone number" maxlength="15">
         <label><input id="profileVisible" type="checkbox" style="width:auto;min-height:0"> Allow joined members to see my phone</label>
         <button onclick="saveProfile()">Save privacy settings</button>
@@ -168,9 +229,79 @@ let token=sessionStorage.getItem('mr_token')||'';
 let eventId=sessionStorage.getItem('mr_event')||'';
 let snap=null,createdEventId='',requestBusy=false;
 let hi=localStorage.getItem('mr_lang')==='hi';
+let workspaceView='overview';
+function setWorkspaceView(next,scroll=true){
+  const valid=new Set(['overview','team','tasks','reports','preparation','sos','voice','location','history','settings','profile']);
+  if(!valid.has(next))next='overview';
+  if(next==='settings'&&!snap?.owner)next='overview';
+  workspaceView=next;
+  document.querySelectorAll('[data-event-panel]').forEach(panel=>{
+    panel.hidden=panel.dataset.eventPanel!==next || (panel.hasAttribute('data-owner')&&!snap?.owner);
+  });
+  document.querySelectorAll('#workspaceSections [data-view]').forEach(button=>{
+    const active=button.dataset.view===next;
+    button.setAttribute('aria-current',active?'page':'false');
+    button.hidden=button.dataset.view==='settings'&&!snap?.owner;
+  });
+  if(scroll)document.getElementById('workspaceSections')?.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function refreshWorkspaceStats(){
+  if(!snap)return;
+  const arr=x=>Array.isArray(x)?x:[];
+  $('#statMembers').textContent=arr(snap.members).length;
+  $('#statTasks').textContent=arr(snap.tasks).filter(t=>t.status!=='DONE').length;
+  $('#statSos').textContent=arr(snap.sos).filter(a=>a.status==='OPEN'||a.status==='ACKNOWLEDGED').length;
+}
+
 function tr(en,hindi){return hi?hindi:en;}
 function toggleLang(){hi=!hi;localStorage.setItem('mr_lang',hi?'hi':'en');applyLang();}
-function applyLang(){document.documentElement.lang=hi?'hi':'en';document.querySelectorAll('[data-en]').forEach(el=>{el.textContent=el.getAttribute(hi?'data-hi':'data-en')||el.getAttribute('data-en')});$('#languageToggle').textContent=hi?'English':'हिंदी';}
+function applyLang(){document.documentElement.lang=hi?'hi':'en';document.querySelectorAll('[data-en]').forEach(el=>{el.textContent=el.getAttribute(hi?'data-hi':'data-en')||el.getAttribute('data-en')});$('#languageToggle').textContent=hi?'English':'हिंदी';v08Translate();}
+
+// v0.8 language audit: text labels, dynamic buttons and placeholders are reversible.
+const V08_LABELS = {"PREPARE · PRACTISE · COORDINATE":["PREPARE · PRACTISE · COORDINATE","तैयारी · अभ्यास · समन्वय"],"Shared Live Team Workspace · कनेक्टेड लाइव टीम":["Shared Live Team Workspace","साझा लाइव टीम कार्यस्थल"],"Sign in / साइन इन":["Sign in","साइन इन"],"Sign in to create an event or join an existing team. Both devices must connect to the same server.":["Sign in to create or join an event. All devices use the MelaReady cloud.","कार्यक्रम बनाने या जुड़ने के लिए साइन इन करें। सभी डिवाइस MelaReady क्लाउड से जुड़ते हैं।"],"Name (for new accounts)":["Name (for new accounts)","नाम (नए खाते के लिए)"],"Email":["Email","ईमेल"],"Password":["Password","पासवर्ड"],"Sign in":["Sign in","साइन इन"],"Create account":["Create account","खाता बनाएँ"],"Hackathon prototype only. Not a public emergency dispatch service.":["Hackathon prototype only. Not an emergency dispatch service.","यह केवल हैकाथॉन का नमूना है, आपातकालीन सेवा नहीं।"],"Refresh events":["Refresh events","कार्यक्रम अपडेट करें"],"Sign out":["Sign out","साइन आउट"],"Event Setup · कार्यक्रम":["Event Setup","कार्यक्रम सेटअप"],"Create a new connected event · नया कार्यक्रम बनाएँ":["Create a connected event","जुड़ा हुआ कार्यक्रम बनाएँ"],"Event name / कार्यक्रम का नाम":["Event name","कार्यक्रम का नाम"],"Venue / जगह":["Venue","स्थान"],"Create Event · कार्यक्रम बनाएँ":["Create Event","कार्यक्रम बनाएँ"],"A successful event gets a unique code: 3 letters + 3 digits (like ABC123).":["Each event gets a unique code: 3 letters and 3 digits.","हर कार्यक्रम को 3 अक्षर और 3 अंकों वाला अलग कोड मिलता है।"],"Event created · कार्यक्रम बन गया":["Event created","कार्यक्रम बन गया"],"Copy code":["Copy code","कोड कॉपी करें"],"Open workspace":["Open workspace","कार्यस्थल खोलें"],"Share this code with other registered members to join your event.":["Share this code with registered members to join.","जुड़ने के लिए पंजीकृत सदस्यों को यह कोड भेजें।"],"Join with event code · कोड से जुड़ें":["Join with an event code","कार्यक्रम कोड से जुड़ें"],"Six-character invite code":["Six-character invite code","छह अक्षरों वाला आमंत्रण कोड"],"Join event · जुड़ें":["Join event","कार्यक्रम से जुड़ें"],"Your existing events":["Your existing events","आपके पुराने कार्यक्रम"],"Loading your events…":["Loading events…","कार्यक्रम लोड हो रहे हैं…"],"Copy invite code":["Copy invite code","आमंत्रण कोड कॉपी करें"],"Switch / join another event":["Switch / join another event","कार्यक्रम बदलें / दूसरे में जुड़ें"],"Members":["Members","सदस्य"],"Creator: assign role and zone":["Creator: assign role and zone","आयोजक: भूमिका और क्षेत्र तय करें"],"Save assignment":["Save assignment","जिम्मेदारी सेव करें"],"Tasks":["Tasks","कार्य"],"Assign task":["Assign task","कार्य सौंपें"],"Reports":["Reports","रिपोर्ट"],"Save report":["Save report","रिपोर्ट सेव करें"],"SOS · Event coordination":["SOS · Event coordination","एसओएस · कार्यक्रम समन्वय"],"What help is needed?":["What help is needed?","किस सहायता की ज़रूरत है?"],"Zone or landmark":["Zone or landmark","क्षेत्र या पहचान"],"Send alert to event team":["Send alert to event team","कार्यक्रम टीम को सूचना भेजें"],"Shared preparation checklist":["Shared preparation checklist","साझा तैयारी सूची"],"Creator maintains the checklist; everyone can review the status and dates.":["The creator maintains the checklist; members can see progress and dates.","आयोजक तैयारी सूची संभालते हैं; सदस्य प्रगति और दिनांक देख सकते हैं।"],"Add checklist item":["Add checklist item","सूची में कार्य जोड़ें"],"Drill and practice log":["Drill and practice log","अभ्यास का रिकॉर्ड"],"Save dated drill note":["Save dated drill note","दिनांक सहित अभ्यास नोट सेव करें"],"Creator controls":["Creator controls","आयोजक नियंत्रण"],"Only the account that created this event may edit its name, venue, joining and archival status.":["Only the event creator may edit its details, joining and archive status.","केवल कार्यक्रम बनाने वाला नाम, स्थान, सदस्य जुड़ने की अनुमति और संग्रह स्थिति बदल सकता है।"],"Event name":["Event name","कार्यक्रम का नाम"],"Venue":["Venue","स्थान"],"Save event details":["Save event details","कार्यक्रम विवरण सेव करें"],"Lock joining":["Lock joining","नए सदस्यों को रोकें"],"Archive event":["Archive event","कार्यक्रम संग्रहित करें"],"Inspect selected member":["Inspect selected member","चुने सदस्य की जानकारी देखें"],"Show activity, tasks and voice clips":["Show activity, tasks and voice clips","गतिविधियाँ, कार्य और आवाज़ संदेश देखें"],"Event activity timeline":["Event activity timeline","कार्यक्रम गतिविधि इतिहास"],"Server-recorded date/time for actions inside the event. All event members can read this history.":["Event actions are timestamped on the server. Members can view this history.","कार्यक्रम के कार्यों के दिनांक और समय सर्वर पर दर्ज होते हैं। सदस्य यह इतिहास देख सकते हैं।"],"Refresh history":["Refresh history","इतिहास अपडेट करें"],"Team Voice Clips · टीम की आवाज़":["Team Voice Clips","टीम की आवाज़"],"Record clip · रिकॉर्ड करें":["Record clip","आवाज़ रिकॉर्ड करें"],"Stop & send · भेजें":["Stop and send","रोकें और भेजें"],"Refresh clips":["Refresh clips","आवाज़ संदेश अपडेट करें"],"Tap Record and allow microphone access.":["Tap Record and allow microphone access.","रिकॉर्ड पर टैप करें और माइक्रोफ़ोन की अनुमति दें।"],"Team location map":["Team location map","टीम का लोकेशन नक्शा"],"Share my location (5 min)":["Share my location (5 min)","मेरी लोकेशन साझा करें (5 मिनट)"],"Remove mine":["Remove mine","मेरी लोकेशन हटाएँ"],"My profile and visibility":["My profile and visibility","मेरी प्रोफ़ाइल और गोपनीयता"],"Phone (optional)":["Phone (optional)","फ़ोन (वैकल्पिक)"],"Allow joined members to see my phone":["Allow joined members to see my phone","जुड़े सदस्य मेरा फ़ोन देख सकें"],"Save privacy settings":["Save privacy settings","गोपनीयता सेव करें"],"Profile photo (JPEG, 75 KB max; shared only with event members)":["Profile photo (JPEG, 75 KB max; event members only)","प्रोफ़ाइल फ़ोटो (JPEG, अधिकतम 75 KB; केवल सदस्य)"],"Upload photo":["Upload photo","फ़ोटो अपलोड करें"],"No tasks yet.":["No tasks yet.","अभी कोई कार्य नहीं।"],"No reports yet.":["No reports yet.","अभी कोई रिपोर्ट नहीं।"],"No SOS messages submitted.":["No SOS messages submitted.","अभी कोई SOS नहीं भेजा गया।"],"No shared preparation checklist yet.":["No shared preparation checklist yet.","अभी कोई साझा तैयारी सूची नहीं।"],"No shared drill records yet.":["No shared drill records yet.","अभी कोई साझा अभ्यास रिकॉर्ड नहीं।"],"No voice clips yet.":["No voice clips yet.","अभी कोई आवाज़ संदेश नहीं।"],"No active shared locations.":["No active shared locations.","अभी कोई साझा लोकेशन सक्रिय नहीं।"],"No activity recorded yet.":["No activity recorded yet.","अभी कोई गतिविधि दर्ज नहीं।"],"Load audio":["Load audio","आवाज़ चलाएँ"],"Delete (sender/lead)":["Delete (sender/lead)","हटाएँ (भेजने वाला/आयोजक)"],"Advance my task":["Advance my task","कार्य की स्थिति बदलें"],"Lead: next state":["Lead: next state","आयोजक: अगली स्थिति"],"Mark complete":["Mark complete","पूर्ण करें"],"Reopen":["Reopen","फिर खोलें"],"Acknowledge":["Acknowledge","सूचना मिली"],"Resolve":["Resolve","समाधान हुआ"],"Cancel alert":["Cancel alert","सूचना रद्द करें"],"Invite your team with this code":["Invite your team with this code","इस कोड से अपनी टीम को आमंत्रित करें"],"This does NOT contact police, ambulance or emergency services. For immediate danger, contact local emergency services directly (India: 112). Never rely only on this demo.":["This does NOT contact emergency services. For immediate danger, contact local emergency services directly (India: 112).","यह आपातकालीन सेवाओं से संपर्क नहीं करता। तत्काल खतरे में सीधे आधिकारिक सहायता लें (भारत: 112)।"],"In-app coordination only / केवल टीम के लिए":["Team coordination only","केवल टीम समन्वय"],"Sending adds a dated entry for all joined members. Only the creator acknowledges or resolves it; the sender can cancel their own.":["Sending creates a dated record for event members. Only the creator can acknowledge or resolve it; the sender can cancel it.","भेजने पर सभी सदस्यों को दिनांक सहित रिकॉर्ड मिलेगा। केवल आयोजक स्वीकार या समाधान कर सकता है; भेजने वाला रद्द कर सकता है।"],"Offline practice is still available in the Android app and stays on that device. Shared checklist/drills need an online connection.":["Offline practice remains on your device. Shared checklists and drills require internet.","ऑफ़लाइन अभ्यास आपके डिवाइस पर रहता है। साझा तैयारी सूची और अभ्यास के लिए इंटरनेट ज़रूरी है।"],"Only actions performed in this event, assigned tasks and voice clips the member chose to send. Never records private calls, live microphone or background activity.":["Only event actions, assigned tasks and voluntarily sent voice clips are shown. No private calls or background monitoring.","केवल कार्यक्रम में किए कार्य, सौंपे कार्य और स्वेच्छा से भेजी आवाज़ दिखती है। निजी कॉल या बैकग्राउंड निगरानी नहीं होती।"],"Record up to 30 seconds. Clips are saved in your event and only joined members can play them. This is an in-app tool, not a background emergency alert.":["Record up to 30 seconds. Joined members can play event clips. This is not a background emergency alert.","30 सेकंड तक रिकॉर्ड करें। जुड़े सदस्य कार्यक्रम की क्लिप चला सकते हैं। यह बैकग्राउंड आपात अलर्ट नहीं है।"],"If your device is silent or vibrating, check media volume before playback. Do Not Disturb can still suppress notifications.":["If your device is silent or vibrating, check media volume. Do Not Disturb can suppress notifications.","अगर फ़ोन साइलेंट या वाइब्रेट पर है तो मीडिया वॉल्यूम जाँचें। डू नॉट डिस्टर्ब सूचनाएँ रोक सकता है।"],"Only explicit sharing. Snapshots expire after 5 minutes; no background tracking. Approximate readings may be inaccurate.":["Locations are shared only with consent for five minutes. No background tracking. Accuracy varies.","लोकेशन केवल सहमति से पाँच मिनट के लिए साझा होती है। बैकग्राउंड ट्रैकिंग नहीं होती। सटीकता बदल सकती है।"],"Your name":["Your name","आपका नाम"],"At least 8 characters":["At least 8 characters","कम से कम 8 अक्षर"],"Example: Ambala safety drill":["Example: Ambala safety drill","उदाहरण: अंबाला सुरक्षा अभ्यास"],"Example: Ambala":["Example: Ambala","उदाहरण: अंबाला"],"Role":["Role","भूमिका"],"Zone":["Zone","क्षेत्र"],"Task to complete":["Task to complete","पूरा करने वाला कार्य"],"What was observed? Include facts.":["What was observed? Include facts.","क्या देखा? तथ्य लिखें।"],"Zone / landmark":["Zone / landmark","क्षेत्र / पहचान"],"Describe the situation clearly":["Describe the situation clearly","स्थिति का स्पष्ट विवरण लिखें"],"Gate / area":["Gate / area","गेट / क्षेत्र"],"e.g. Verify exit route with venue authorities":["e.g. Verify exit route with venue authorities","उदाहरण: स्थल अधिकारियों से निकास रास्ता जाँचें"],"Practice observation or drill notes":["Practice observation or drill notes","अभ्यास की जानकारी या नोट"],"Practice zone":["Practice zone","अभ्यास क्षेत्र"],"Optional phone number":["Optional phone number","वैकल्पिक फ़ोन नंबर"],"TEAM LEAD":["TEAM LEAD","टीम आयोजक"],"TEAM MEMBER":["TEAM MEMBER","टीम सदस्य"],"OPEN":["OPEN","खुला"],"SAVED":["SAVED","सेव हुआ"],"ACKNOWLEDGED":["ACKNOWLEDGED","स्वीकार हुआ"],"RESOLVED":["RESOLVED","समाधान हुआ"],"DONE":["DONE","पूर्ण"],"ASSIGNED":["ASSIGNED","सौंपा गया"],"CANCELLED":["CANCELLED","रद्द"],"Unknown":["Unknown","अज्ञात"],"Recording (maximum 30 seconds)…":["Recording (maximum 30 seconds)…","रिकॉर्डिंग चल रही है (अधिकतम 30 सेकंड)…"],"Voice clip sent. Members can refresh to hear it.":["Voice clip sent. Members can refresh to hear it.","आवाज़ संदेश भेज दिया। सदस्य अपडेट करके सुन सकते हैं।"],"Press Play. Check media volume if you hear nothing.":["Press Play. Check media volume if you hear nothing.","प्ले दबाएँ। आवाज़ न आए तो मीडिया वॉल्यूम जाँचें।"],"No joined events yet. Create or join one above.":["No joined events yet. Create or join one above.","अभी कोई कार्यक्रम नहीं जुड़ा है। ऊपर नया बनाएँ या जुड़ें।"],"No events found.":["No events found.","कोई कार्यक्रम नहीं मिला।"],"Updated":["Updated","अपडेट हुआ"],"Open map (shares coordinates with OpenStreetMap)":["Open map (shares coordinates with OpenStreetMap)","नक्शा खोलें (लोकेशन OpenStreetMap से साझा होगी)"]};
+const v08Nodes = new WeakMap();
+function v08Translate(root=document) {
+  if(typeof document.createTreeWalker!=="function")return;
+  const walker=document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const touched=[];
+  while(walker.nextNode()){
+    const node=walker.currentNode, parent=node.parentElement;
+    if(!parent || parent.closest('script,style,textarea,option,input'))continue;
+    const raw=node.nodeValue||'';const trim=raw.trim();
+    const orig=v08Nodes.get(node)||trim;
+    if(!V08_LABELS[orig])continue;
+    if(!v08Nodes.has(node))v08Nodes.set(node,orig);
+    const target=hi?V08_LABELS[orig][1]:V08_LABELS[orig][0];
+    const next=raw.replace(trim,target);
+    if(raw!==next)touched.push([node,next]);
+  }
+  touched.forEach(([node,value])=>node.nodeValue=value);
+  document.querySelectorAll('input[placeholder],textarea[placeholder]').forEach(input=>{
+    const source=input.dataset.v08OriginalPlaceholder||input.getAttribute('placeholder');
+    if(!input.dataset.v08OriginalPlaceholder)input.dataset.v08OriginalPlaceholder=source;
+    if(V08_LABELS[source]) input.setAttribute('placeholder',V08_LABELS[source][hi?1:0]);
+  });
+}
+let v08UpdateQueued=false;
+if(typeof MutationObserver!=="undefined")new MutationObserver(()=>{
+  if(v08UpdateQueued)return;
+  v08UpdateQueued=true;
+  queueMicrotask(()=>{v08UpdateQueued=false;v08Translate();});
+}).observe(document.body,{childList:true,subtree:true});
+
+function actionLabel(code) {
+  const actions={
+    'event.created':'कार्यक्रम बना','event.updated':'कार्यक्रम बदला','event.archived':'कार्यक्रम संग्रहित',
+    'event.reopened':'कार्यक्रम फिर खुला','event.join_locked':'जुड़ना बंद','event.join_unlocked':'जुड़ना शुरू',
+    'member.joined':'सदस्य जुड़ा','member.assigned':'जिम्मेदारी सौंपी','task.created':'कार्य सौंपा',
+    'report.saved':'रिपोर्ट सेव हुई','checklist.added':'तैयारी सूची में जोड़ा',
+    'checklist.completed':'तैयारी पूरी','checklist.reopened':'तैयारी फिर खुली',
+    'drill.created':'अभ्यास दर्ज','voice.sent':'आवाज़ संदेश भेजा','voice.deleted':'आवाज़ संदेश हटाया',
+    'sos.raised':'SOS भेजा','sos.acknowledged':'SOS स्वीकार हुआ','sos.resolved':'SOS समाधान हुआ',
+    'sos.cancelled':'SOS रद्द','location.shared':'लोकेशन साझा हुई',
+    'location.removed':'लोकेशन हटाई','profile.updated':'प्रोफ़ाइल बदली'};
+  return hi?(actions[code]||code):code;
+}
 function stamp(epoch){const n=Number(epoch);return Number.isFinite(n)&&n>0?new Date(n*1000).toLocaleString(hi?'hi-IN':'en-IN',{dateStyle:'medium',timeStyle:'short'}):tr('Date unavailable','तारीख उपलब्ध नहीं');}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -195,7 +326,8 @@ async function auth(kind){
     const email=$('#email').value.trim();const password=$('#password').value;
     if(!email||!password)throw Error('Enter email and password.');
     if(kind==='register'&&!$('#name').value.trim())throw Error('Enter your name to create an account.');
-    const x=await api(kind,{name:$('#name').value.trim(),email,password});
+    if(kind==='register'&&role==='authority'&&$('#organisation').value.trim().length<2)throw Error('Enter your organisation name.');
+    const x=await api(kind,{name:$('#name').value.trim(),email,password,...(kind==='register'&&role==='authority'?{organisation:$('#organisation').value.trim()}: {})});
     token=x.token;sessionStorage.setItem('mr_token',token);
     showNotice(kind==='register'?'Account created. Welcome to MelaReady.':'Signed in successfully.','ok');await loadEvents();
   }catch(e){err(e)}
@@ -204,13 +336,14 @@ async function auth(kind){
 async function logout(){try{await api('logout',{})}catch(_e){}
   sessionStorage.removeItem('mr_token');sessionStorage.removeItem('mr_event');token='';eventId='';createdEventId='';voiceEventLoaded='';snap=null;showAuth();showNotice('Signed out.');
 }
-function showAuth(){$('#auth').hidden=false;$('#app').hidden=true;}
-function showApp(){$('#auth').hidden=true;$('#app').hidden=false;}
+function showAuth(){$('#auth').hidden=!role;$('#app').hidden=true;$('#roleHome').hidden=!!role;}
+function showApp(){$('#auth').hidden=true;$('#app').hidden=!role;$('#roleHome').hidden=!!role;}
 async function loadEvents(){
   try{
     const x=await api('events');showApp();
-    $('#events').innerHTML=x.events.map(e=>`<button class="alt event-btn" onclick="chooseEvent('${e.id}')">${esc(e.name)} · ${esc(e.venue)} · ${esc(e.role)} · ${esc(e.invite)}</button>`).join('')||'<p class="muted">No joined events yet. Create or join one above.</p>';
-    if(eventId&&x.events.some(e=>e.id===eventId)) await loadSnapshot();
+    const filtered=x.events.filter(e=>role==='authority'?e.lead_id===x.user.id:role==='staff'?e.lead_id!==x.user.id:true);
+    $('#events').innerHTML=filtered.map(e=>`<button class="alt event-btn" onclick="chooseEvent('${e.id}')">${esc(e.name)} · ${esc(e.venue)} · ${esc(e.role)} · ${esc(e.invite)}</button>`).join('')||'<p class="muted">No joined events yet. Create or join one above.</p>';
+    if(eventId&&filtered.some(e=>e.id===eventId)) await loadSnapshot();
     else {eventId='';sessionStorage.removeItem('mr_event');$('#workspace').hidden=true;$('#eventGate').hidden=false;}
   }catch(e){
     if(/Session expired|Sign in required/.test(e.message)){token='';sessionStorage.removeItem('mr_token');showAuth();}
@@ -244,14 +377,14 @@ async function joinEvent(){
   if(!/^[A-Z0-9]{6}$/.test(invite)){showNotice('Enter a valid six-character invite code, like ABC123.','error');return;}
   requestBusy=true;setBusy('#joinEventBtn',true);showNotice('Joining event…');
   try{
-    const x=await api('event/join',{invite});
+    const x=await api('event/join',{invite,pin:$('#joinPin').value});$('#joinPin').value='';
     await chooseEvent(x.id);
     showNotice('Joined '+x.name+' successfully.','ok');
   }catch(e){err(e)}
   finally{requestBusy=false;setBusy('#joinEventBtn',false)}
 }
 async function chooseEvent(id){
-  if(eventId!==id)voiceEventLoaded='';
+  if(eventId!==id){voiceEventLoaded='';workspaceView='overview';}
   eventId=id;createdEventId='';
   if(id){sessionStorage.setItem('mr_event',id);await loadSnapshot();}
   else {sessionStorage.removeItem('mr_event');$('#eventSuccess').hidden=true;await loadEvents();}
@@ -267,7 +400,9 @@ async function loadSnapshot(){
     $('#eventTag').textContent=snap.event.lead_id===snap.me?'TEAM LEAD':'TEAM MEMBER';
     $('#eventMeta').textContent=snap.event.venue+' · '+tr('Created','बनाया गया')+' '+stamp(snap.event.created);
     $('#workspaceInvite').textContent=snap.event.invite;
+    $('#helpDeskCount').hidden=!snap.help_pending;$('#helpDeskCount').textContent=tr('Pending public help requests: ','बाकी जन सहायता अनुरोध: ')+(snap.help_pending||0);
     for(const el of document.querySelectorAll('[data-owner]'))el.hidden=!snap.owner;
+    refreshWorkspaceStats();setWorkspaceView(workspaceView,false);
     $('#sendSos').disabled=!!snap.event.archived;
     const opts=snap.members.map(m=>`<option value="${m.id}">${esc(m.name)} · ${esc(m.role)}</option>`).join('');
     $('#inspectMember').innerHTML=opts;
@@ -414,23 +549,25 @@ async function setSos(id,st){await postAndReload('sos/status',{id,status:st});}
 async function addCheck(){const label=$('#checkText').value.trim();if(label.length<3)return showNotice('Enter a checklist item.','error');await postAndReload('checklist/add',{label});$('#checkText').value='';}
 async function toggleCheck(id){await postAndReload('checklist/toggle',{id});}
 async function addDrill(){const description=$('#drillDescription').value.trim(),zone=$('#drillZone').value.trim();if(description.length<5||!zone)return showNotice('Enter drill notes and zone.','error');await postAndReload('drill/create',{description,zone});$('#drillDescription').value='';}
-async function saveEvent(){await postAndReload('event/update',{name:$('#editEventName').value,venue:$('#editEventVenue').value});}
-async function toggleJoin(){await postAndReload('event/lock',{locked:!snap.event.locked});}
-async function toggleArchive(){if(!confirm('Change event archived status? An archived event is read-only.'))return;await postAndReload('event/archive',{archived:!snap.event.archived});}
-async function loadActivity(){if(!eventId)return;try{const data=await api('activity?event='+encodeURIComponent(eventId));$('#activityList').innerHTML=(data.activity||[]).map(a=>`<div class="activity"><b>${esc(a.actor_name)} · ${esc(a.action)}</b><div>${esc(a.detail)}</div><small>${stamp(a.created)}</small></div>`).join('')||'<p class="muted">No activity recorded yet.</p>';}catch(e){$('#activityList').textContent=e.message;}}
+async function saveEvent(){if(snap.help_protected){location.href='/help-desk?event='+encodeURIComponent(eventId);return;}await postAndReload('event/update',{name:$('#editEventName').value,venue:$('#editEventVenue').value});}
+async function toggleJoin(){if(snap.help_protected){location.href='/help-desk?event='+encodeURIComponent(eventId);return;}await postAndReload('event/lock',{locked:!snap.event.locked});}
+async function toggleArchive(){if(snap.help_protected){location.href='/help-desk?event='+encodeURIComponent(eventId);return;}if(!confirm('Change event archived status? An archived event is read-only.'))return;await postAndReload('event/archive',{archived:!snap.event.archived});}
+async function loadActivity(){if(!eventId)return;try{const data=await api('activity?event='+encodeURIComponent(eventId));$('#activityList').innerHTML=(data.activity||[]).map(a=>`<div class="activity"><b>${esc(a.actor_name)} · ${esc(actionLabel(a.action))}</b><div>${esc(a.detail)}</div><small>${stamp(a.created)}</small></div>`).join('')||'<p class="muted">No activity recorded yet.</p>';}catch(e){$('#activityList').textContent=e.message;}}
 async function inspectMember(){if(!snap?.owner)return;const target=$('#inspectMember').value;try{const data=await api('member/overview?event='+encodeURIComponent(eventId)+'&user='+encodeURIComponent(target));const m=data.member;
   $('#memberOverview').innerHTML=`<h3>${esc(m.name)}</h3><p class="hint">${esc(m.role)} · ${esc(m.zone)} · Joined ${stamp(m.joined)}</p>`+
   `<h4>Assigned tasks</h4>`+(data.tasks||[]).map(t=>`<p>${esc(t.title)} · ${esc(t.status)} · ${stamp(t.created)}</p>`).join('')+
   `<h4>Reports submitted</h4>`+(data.reports||[]).map(r=>`<p>${esc(r.details)} · ${stamp(r.created)}</p>`).join('')+
   `<h4>Voice messages voluntarily sent</h4>`+(data.voice_clips||[]).map(v=>`<p>${v.duration}s · ${stamp(v.created)} <button class="alt" onclick="playVoice('${v.id}')">Load clip</button><span id="player-${v.id}"></span></p>`).join('')+
-  `<h4>In-event activity</h4>`+(data.activity||[]).map(a=>`<p>${esc(a.action)} · ${esc(a.detail)} · ${stamp(a.created)}</p>`).join('')+
+  `<h4>In-event activity</h4>`+(data.activity||[]).map(a=>`<p>${esc(actionLabel(a.action))} · ${esc(a.detail)} · ${stamp(a.created)}</p>`).join('')+
   `<p class="hint">Location: ${data.location?'A voluntary 5-minute snapshot is currently shared.':'Not currently shared'}</p>`;
 }catch(e){err(e)}}
 async function saveProfile(){await postAndReload('profile',{phone:$('#profilePhone').value,contact_visible:$('#profileVisible').checked});}
 async function uploadPhoto(){const file=$('#profilePhoto').files[0];if(!file||file.type!=='image/jpeg'||file.size>75000){showNotice('Choose a JPEG under 75 KB.','error');return;}try{const data=new Uint8Array(await file.arrayBuffer());const chars=[];for(let i=0;i<data.length;i+=8192)chars.push(String.fromCharCode(...data.subarray(i,i+8192)));await api('profile/photo',{jpeg:btoa(chars.join(''))});shownPhotoFor='';await loadMyPhoto();showNotice('Photo saved to private member profiles.','ok');}catch(e){err(e)}}
 window.createEvent=createEvent;
 window.joinEvent=joinEvent;
-applyLang();if(token)loadEvents();else showAuth();
+const selectedRole=typeof location==='undefined'?'legacy':new URLSearchParams(location.search).get('role');const role=['authority','staff','legacy'].includes(selectedRole)?selectedRole:'';
+if(typeof location!=='undefined'){document.body.dataset.role=role;$('#roleBack').hidden=!role;$('#roleChip').textContent=role==='authority'?'EVENT AUTHORITY':role==='staff'?'TEAM MEMBER':'';$('#authoritySetup').hidden=role==='staff';$('#staffSetup').hidden=role==='authority';$('#orgField').hidden=role!=='authority';if(role==='authority')$('#auth').querySelector('h2').textContent='Authority sign in / register';if(role==='staff')$('#auth').querySelector('h2').textContent='Team member sign in / register';}
+applyLang();if(token&&role)loadEvents();else showAuth();
 setInterval(()=>{if(eventId&&!$('#workspace').hidden&&!requestBusy)loadSnapshot();},5000);
 </script>
 </body>

@@ -10,9 +10,7 @@ data class Incident(val id: String = UUID.randomUUID().toString(), val note: Str
 data class Workspace(val event: Event? = null, val members: List<Member> = emptyList(),
     val answers: List<Int> = emptyList(), val checks: Set<Int> = emptySet(),
     val incidents: List<Incident> = emptyList(), val hindi: Boolean = false,
-    val learning: Map<String, Int> = emptyMap(),
-    val gatewayCompleted: Boolean = false,
-    val serverUrl: String = "http://10.0.2.2:8080")
+    val learning: Map<String, Int> = emptyMap())
 data class GeoFix(val latitude: Double, val longitude: Double, val accuracy: Float?, val capturedAt: Long,
     val elapsedNanos: Long)
 

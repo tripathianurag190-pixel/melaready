@@ -12,6 +12,11 @@ class AppState(application: Application) : AndroidViewModel(application) {
     private val store = LocalStore(application)
     var workspace by mutableStateOf(Workspace()); private set
     var storageError by mutableStateOf(false); private set
+    // Intentionally memory-only: authentication token is never stored in plain preferences.
+    var sharedToken by mutableStateOf("")
+    var sharedServerUrl by mutableStateOf("")
+    // Session-only selection survives navigation, not a device restart.
+    var selectedSharedEventId by mutableStateOf("")
     private var loadFailed = false
     init { try { workspace = store.load() } catch (_: Exception) { storageError = true; loadFailed = true } }
     private fun commit(next: Workspace): Boolean {
@@ -20,8 +25,6 @@ class AppState(application: Application) : AndroidViewModel(application) {
         catch (_: Exception) { storageError = true; false }
     }
     fun language() = commit(workspace.copy(hindi = !workspace.hindi))
-    fun completeGateway() = commit(workspace.copy(gatewayCompleted = true))
-    fun setServerUrl(url: String) = commit(workspace.copy(serverUrl = url.trim()))
     fun sample(): Boolean = if (workspace.event == null) commit(Workflow.sample(workspace.hindi)) else false
     fun createEvent(name: String, venue: String, count: String): Boolean {
         if (workspace.event != null || !Workflow.validEvent(name, venue, count)) return false

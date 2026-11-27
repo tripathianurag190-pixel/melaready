@@ -21,11 +21,6 @@ class WorkflowTest {
         assertTrue(Training.complete(listOf(1, 2, 1)))
         listOf(emptyList(), listOf(1, 2), listOf(0, 2, 1), listOf(1, 2, 1, 0)).forEach { assertFalse(Training.complete(it)) }
     }
-    @Test fun workspaceDefaultsToUncompletedGatewayAndDefaultServerUrl() {
-        val w = Workspace()
-        assertFalse(w.gatewayCompleted)
-        assertEquals("http://10.0.2.2:8080", w.serverUrl)
-    }
     @Test fun sampleIsExplicitAndHasNoClaimedApprovals() {
         val w = Workflow.sample()
         assertTrue(w.event!!.sample); assertEquals(3, w.members.size)

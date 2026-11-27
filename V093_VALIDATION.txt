@@ -1,0 +1,5 @@
+27 Python integration tests passed (24 prior + 3 new).
+Local SQLite only. Mocked SMS history tests; no SMS sent.
+All inline web JavaScript syntax checks passed.
+Browser click-through blocked: ERR_BLOCKED_BY_ADMINISTRATOR.
+Android APK not built; Render/Neon not modified or verified.
