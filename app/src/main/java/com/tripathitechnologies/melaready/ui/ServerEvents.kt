@@ -243,12 +243,12 @@ internal fun NativeSharedEvents(model: AppState, geo: GeoFix?, locating: Boolean
                                 val clipboard=context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                 clipboard.setPrimaryClip(ClipData.newPlainText("MelaReady invite",ev.code))
                                 Toast.makeText(context,tr("Code copied", "कोड कॉपी हुआ"),Toast.LENGTH_SHORT).show()
-                            },modifier=Modifier.weight(1f)){Text(tr("Copy", "कॉपी"))}
+                            },modifier=Modifier.weight(1f)){Text(tr("Copy", "कॉपी"), color = Color.White)}
                             OutlinedButton(onClick={
                                 val uri=ev.code
                                 val intent=android.content.Intent(android.content.Intent.ACTION_SEND).apply {type="text/plain";putExtra(android.content.Intent.EXTRA_TEXT,uri)}
                                 context.startActivity(android.content.Intent.createChooser(intent,tr("Share event", "कार्यक्रम साझा करें")))
-                            },modifier=Modifier.weight(1f)){Text(tr("Share", "भेजें"))}
+                            },modifier=Modifier.weight(1f)){Text(tr("Share", "भेजें"), color = Color.White)}
                         }
                     }
                 }

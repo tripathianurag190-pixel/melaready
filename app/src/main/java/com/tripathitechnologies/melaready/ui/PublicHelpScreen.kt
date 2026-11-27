@@ -37,8 +37,8 @@ fun PublicHelpScreen(hindi: Boolean) {
     }
     val scanner = rememberLauncherForActivityResult(ScanContract()) { result -> result.contents?.let { open(it) } }
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(tr("Public Help & Assistance", "जन सहायता"), style = MaterialTheme.typography.titleLarge)
         if (url == null) {
+        Text(tr("Public Help & Assistance", "जन सहायता"), style = MaterialTheme.typography.titleLarge)
             Text(tr("No staff sign-in required. Scan the organiser’s public QR or paste its link. Emergency contacts and physical help are available without OTP.", "कर्मचारी साइन इन आवश्यक नहीं। आयोजक का जन QR स्कैन करें या लिंक डालें। आपात संपर्क और सहायता केंद्र बिना OTP उपलब्ध हैं।"))
             Button(onClick = { scanner.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt(tr("Scan MelaReady public QR", "MelaReady जन QR स्कैन करें")).setBeepEnabled(false).setOrientationLocked(true)) }, modifier = Modifier.fillMaxWidth()) { Text(tr("Scan Public QR", "जन QR स्कैन करें")) }
             OutlinedTextField(raw, { raw = it.take(500) }, label = { Text(tr("Public Help URL", "जन सहायता लिंक")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
